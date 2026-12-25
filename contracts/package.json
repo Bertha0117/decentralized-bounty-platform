@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "build": "hardhat build",
-    "test": "hardhat test && hardhat run test/integration/defi.ts",
-    "deploy:local": "hardhat run scripts/deploy-defi.ts"
+    "test": "hardhat test && hardhat run test/integration/defi.ts && hardhat run test/integration/core-tokens.ts && hardhat run test/integration/bounty-escrow.ts && hardhat run test/integration/bounty-governor.ts && hardhat run test/integration/weth.ts",
+    "deploy:local": "hardhat run scripts/deploy-defi.ts",
+    "node:local": "hardhat node --hostname 127.0.0.1",
+    "deploy:local:all": "hardhat run scripts/deploy-local.ts --network localhost",
+    "abi:export": "hardhat run scripts/export-abi.ts"
   },
   "engines": {
     "node": ">=22.13.0"

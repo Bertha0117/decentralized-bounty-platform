@@ -1,0 +1,112 @@
+[
+  {
+    "type": "error",
+    "name": "InvalidTokens",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PairExists",
+    "inputs": []
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "PairCreated",
+    "inputs": [
+      {
+        "type": "address",
+        "name": "token0",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "token1",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "pair",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "allPairs",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": ""
+      }
+    ],
+    "outputs": [
+      {
+        "type": "address",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "allPairsLength",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "createPair",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "address",
+        "name": "pair"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "getPair",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": ""
+      },
+      {
+        "type": "address",
+        "name": ""
+      }
+    ],
+    "outputs": [
+      {
+        "type": "address",
+        "name": ""
+      }
+    ]
+  }
+]
