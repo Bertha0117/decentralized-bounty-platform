@@ -11,6 +11,7 @@ const contractNames = [
   "AMMPair",
   "AMMRouter",
   "Staking",
+  "WETH",
 ] as const;
 
 const directory = new URL("../abi/", import.meta.url);

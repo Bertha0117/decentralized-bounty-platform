@@ -21,6 +21,7 @@ const governor = await deployContract(ethers, "BountyGovernor", bounty);
 const escrow = await deployContract(ethers, "BountyEscrow", cash, await governor.getAddress());
 const defi = await deployDeFi(ethers, bounty, cash, deployer.address);
 await seedDeFi(bountyToken, mockUsdc, defi);
+const weth = await deployContract(ethers, "WETH");
 
 const initialCash = parseUnits("500", 6);
 const votingBalance = parseUnits("5000", 18);
@@ -49,6 +50,7 @@ const manifest = {
     BountyGovernor: governor,
     BountyEscrow: escrow,
     ...defi,
+    WETH: weth,
   }),
 };
 
