@@ -1,0 +1,565 @@
+[
+  {
+    "type": "constructor",
+    "stateMutability": "undefined",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "mockUSDC"
+      },
+      {
+        "type": "address",
+        "name": "arbitratorAddress"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DeadlineNotReached",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "DeadlineReached",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidConfiguration",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidHash",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidSplit",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidState",
+    "inputs": [
+      {
+        "type": "uint8",
+        "name": "actual"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InvalidTaskInput",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MetadataAlreadyUsed",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ReentrancyGuardReentrantCall",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SafeERC20FailedOperation",
+    "inputs": [
+      {
+        "type": "address",
+        "name": "token"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "Unauthorized",
+    "inputs": []
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "DisputeOpened",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "openedBy",
+        "indexed": true
+      },
+      {
+        "type": "bytes32",
+        "name": "evidenceHash",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "DisputeResolved",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "uint16",
+        "name": "workerBps",
+        "indexed": false
+      },
+      {
+        "type": "uint256",
+        "name": "workerAmount",
+        "indexed": false
+      },
+      {
+        "type": "uint256",
+        "name": "publisherRefund",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "TaskCancelled",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "publisher",
+        "indexed": true
+      },
+      {
+        "type": "uint256",
+        "name": "refund",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "TaskClaimed",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "worker",
+        "indexed": true
+      }
+    ]
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "TaskCompleted",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "worker",
+        "indexed": true
+      },
+      {
+        "type": "uint256",
+        "name": "amount",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "TaskCreated",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "publisher",
+        "indexed": true
+      },
+      {
+        "type": "bytes32",
+        "name": "metadataId",
+        "indexed": true
+      },
+      {
+        "type": "uint256",
+        "name": "bounty",
+        "indexed": false
+      },
+      {
+        "type": "uint64",
+        "name": "deadline",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "TaskExpired",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "publisher",
+        "indexed": true
+      },
+      {
+        "type": "uint256",
+        "name": "refund",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "event",
+    "anonymous": false,
+    "name": "WorkSubmitted",
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId",
+        "indexed": true
+      },
+      {
+        "type": "address",
+        "name": "worker",
+        "indexed": true
+      },
+      {
+        "type": "bytes32",
+        "name": "resultHash",
+        "indexed": false
+      },
+      {
+        "type": "uint64",
+        "name": "reviewEndsAt",
+        "indexed": false
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "BPS_DENOMINATOR",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [],
+    "outputs": [
+      {
+        "type": "uint16",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "REVIEW_PERIOD",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [],
+    "outputs": [
+      {
+        "type": "uint64",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "approveWork",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "arbitrator",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [],
+    "outputs": [
+      {
+        "type": "address",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "bountyToken",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [],
+    "outputs": [
+      {
+        "type": "address",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "cancelTask",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "claimAfterReview",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "claimTask",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "createTask",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "bytes32",
+        "name": "metadataId"
+      },
+      {
+        "type": "uint256",
+        "name": "bounty"
+      },
+      {
+        "type": "uint64",
+        "name": "deadline"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "getTask",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "tuple",
+        "name": "",
+        "components": [
+          {
+            "type": "address",
+            "name": "publisher"
+          },
+          {
+            "type": "address",
+            "name": "worker"
+          },
+          {
+            "type": "uint8",
+            "name": "status"
+          },
+          {
+            "type": "uint256",
+            "name": "bounty"
+          },
+          {
+            "type": "uint64",
+            "name": "deadline"
+          },
+          {
+            "type": "uint64",
+            "name": "reviewEndsAt"
+          },
+          {
+            "type": "bytes32",
+            "name": "metadataId"
+          },
+          {
+            "type": "bytes32",
+            "name": "resultHash"
+          },
+          {
+            "type": "bytes32",
+            "name": "evidenceHash"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "openDispute",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      },
+      {
+        "type": "bytes32",
+        "name": "evidenceHash"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "refundExpired",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "resolveDispute",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      },
+      {
+        "type": "uint16",
+        "name": "workerBps"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "submitWork",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      },
+      {
+        "type": "bytes32",
+        "name": "resultHash"
+      }
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "taskByMetadata",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "publisher"
+      },
+      {
+        "type": "bytes32",
+        "name": "metadataId"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": "taskId"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "taskCount",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": ""
+      }
+    ]
+  }
+]
