@@ -1,0 +1,9 @@
+contracts/node_modules/
+contracts/artifacts/
+contracts/cache/
+contracts/out/
+contracts/broadcast/
+.env
+.env.*
+!.env.example
+contracts/deployments/
