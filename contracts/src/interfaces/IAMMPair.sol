@@ -55,15 +55,23 @@ interface IAMMPair {
     ) external view returns (uint256);
     function approve(address spender, uint256 value) external returns (bool);
     function balanceOf(address account) external view returns (uint256);
-    function burn(address to) external returns (uint256 a, uint256 b);
+    function burn(
+        address to,
+        uint256 shares
+    ) external returns (uint256 a, uint256 b);
     function decimals() external view returns (uint8);
     function factory() external view returns (address);
     function getReserves() external view returns (uint112, uint112);
-    function mint(address to) external returns (uint256 liquidity);
+    function mint(
+        address to,
+        uint256 a,
+        uint256 b
+    ) external returns (uint256 liquidity);
     function name() external view returns (string memory);
     function swap(
         address tokenIn,
-        address to
+        address to,
+        uint256 input
     ) external returns (uint256 output);
     function symbol() external view returns (string memory);
     function token0() external view returns (address);

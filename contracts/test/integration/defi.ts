@@ -190,3 +190,76 @@ assert.equal(await bounty.balanceOf(scarce.target), 20n * unit);
 console.log(
   "PASS budget: fair exhaustion, principal isolation and prospective refill",
 );
+
+// 新建独立池，把意外转账与实际交易输入分开核算。
+const registry = await deploy("AMMFactory");
+const entry = await deploy("AMMRouter", registry.target);
+await send(registry.createPair(b, a));
+const lp = await ethers.getContractAt("AMMPair", await registry.getPair(a, b));
+for (const asset of [cash, bounty])
+  await send(asset.approve(entry.target, MaxUint256));
+await send(entry.addLiquidity(a, b, 1000n * unit, 1000n * usd, 0, 0, deadline));
+await assert.rejects(lp.transfer(lp.target, 1), /InvalidRecipient/);
+const holding = await lp.balanceOf(alice.address);
+await assert.rejects(
+  entry.removeLiquidity(a, b, 0, 0, 0, deadline),
+  /InvalidAmount/,
+);
+await assert.rejects(
+  entry.removeLiquidity(a, b, 1, 0, 0, 1),
+  /Expired|203d82d8/,
+);
+await assert.rejects(
+  entry.addLiquidity(a, b, unit, usd, 0, 0, 1),
+  /Expired|203d82d8/,
+);
+await send(lp.approve(entry.target, holding));
+await send(entry.removeLiquidity(a, b, holding / 2n, 0, 0, deadline));
+assert.equal(await lp.balanceOf(alice.address), holding - holding / 2n);
+assert.equal(await lp.balanceOf(entry.target), 0n);
+console.log(
+  "PASS redemption: exact shares, zero, direct transfer and deadlines",
+);
+
+await send(cash.transfer(lp.target, 5n * usd));
+const expected = await entry.getAmountOut(b, a, usd);
+const initial = await bounty.balanceOf(alice.address);
+const receipt = await send(
+  entry.swapExactTokensForTokens(b, a, usd, expected, deadline),
+);
+assert.equal((await bounty.balanceOf(alice.address)) - initial, expected);
+const swapLog = receipt.logs
+  .filter((log: any) => log.address === lp.target)
+  .map((log: any) => lp.interface.parseLog(log))
+  .find((log: any) => log?.name === "Swap");
+assert.deepEqual(Array.from(swapLog.args), [alice.address, b, usd, expected]);
+for (const asset of [cash, bounty]) {
+  assert.equal(await asset.balanceOf(entry.target), 0n);
+  assert.equal(await asset.allowance(entry.target, lp.target), 0n);
+}
+console.log(
+  "PASS accounting: donation isolation, event fields and allowance cleanup",
+);
+
+const timed = await deploy("Staking", a, 1000, alice.address);
+await send(bounty.approve(timed.target, MaxUint256));
+await send(timed.fundRewards(20n * unit));
+await send(timed.stake(100n * unit));
+const epoch = Number(await timed.lastUpdate());
+await next(epoch + 1);
+await send(timed.fundRewards(unit));
+await next(epoch + year);
+await send(timed.unstake(100n * unit));
+assert.equal(await timed.earned(alice.address), 10n * unit);
+await next(epoch + year + 100);
+await send(timed.stake(unit));
+await at(epoch + year + 110);
+assert.equal(await timed.stakingDuration(alice.address), BigInt(year + 10));
+await send(timed.transferOwnership(bob.address));
+assert.equal(await timed.owner(), alice.address);
+await send(timed.connect(bob).acceptOwnership());
+assert.equal(await timed.owner(), bob.address);
+await assert.rejects(timed.fundRewards(unit), /OwnableUnauthorizedAccount/);
+console.log(
+  "PASS staking: split-year precision, idle time and ownership handoff",
+);

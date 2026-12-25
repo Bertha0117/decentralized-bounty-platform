@@ -10,11 +10,12 @@ import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 /// @title 预付奖励、单币本金的简单年化质押池
-/// @dev 奖励以代币最小单位的 1e-27 记账，整数部分可领，小数保留至下次。
+/// @dev 奖励以代币最小单位的 1/SCALE 记账，整数部分可领，小数保留至下次。
 /// 管理员只能追加资金或移交管理权，不能提取用户本金、修改利率或挪用已计提奖励。
 contract Staking is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
-    uint256 private constant SCALE = 1e27;
+    /// @dev 精度取计息分母的整数倍，避免频繁结算反复截断每秒收益。
+    uint256 private constant SCALE = 365 days * 10000 * 1e16;
     IERC20 public immutable token;
     uint256 public immutable aprBps;
     uint256 public totalStaked;

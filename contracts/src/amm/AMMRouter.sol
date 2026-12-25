@@ -75,6 +75,16 @@ contract AMMRouter is ReentrancyGuard {
         (uint256 x, uint256 y) = getReserves(a, b);
         return Math.min((amountA * supply) / x, (amountB * supply) / y);
     }
+
+    /// @dev 精确授权本次交易量，池在同一交易中拉取。失败时所有扣款和授权一起回滚。
+    function _prepare(address asset, address pair, uint256 amount) private {
+        IERC20 token = IERC20(asset);
+        uint256 beforeBalance = token.balanceOf(address(this));
+        token.safeTransferFrom(msg.sender, address(this), amount);
+        if (token.balanceOf(address(this)) != beforeBalance + amount)
+            revert Slippage();
+        token.forceApprove(pair, amount);
+    }
     /// @notice 按比例投入两种代币；任一实际投入低于下限时整笔回滚。
     /// @param deadline 最晚执行时间，Unix 秒，等于当前时间仍有效。
     function addLiquidity(
@@ -95,9 +105,12 @@ contract AMMRouter is ReentrancyGuard {
         (amountA, amountB) = quoteLiquidity(a, b, maxA, maxB);
         if (amountA < minA || amountB < minB || amountA == 0 || amountB == 0)
             revert Slippage();
-        IERC20(a).safeTransferFrom(msg.sender, address(pair), amountA);
-        IERC20(b).safeTransferFrom(msg.sender, address(pair), amountB);
-        shares = pair.mint(msg.sender);
+        _prepare(a, address(pair), amountA);
+        _prepare(b, address(pair), amountB);
+        shares =
+            a < b
+                ? pair.mint(msg.sender, amountA, amountB)
+                : pair.mint(msg.sender, amountB, amountA);
     }
     /// @notice 先授权路由使用 LP。返回顺序与 a、b 一致，双边最低到账量均受保护。
     function removeLiquidity(
@@ -114,12 +127,13 @@ contract AMMRouter is ReentrancyGuard {
         returns (uint256 amountA, uint256 amountB)
     {
         AMMPair pair = _pair(a, b);
+        if (shares == 0) revert AMMLibrary.InvalidAmount();
         IERC20(address(pair)).safeTransferFrom(
             msg.sender,
-            address(pair),
+            address(this),
             shares
         );
-        (uint256 x, uint256 y) = pair.burn(msg.sender);
+        (uint256 x, uint256 y) = pair.burn(msg.sender, shares);
         (amountA, amountB) = a < b ? (x, y) : (y, x);
         if (amountA < minA || amountB < minB) revert Slippage();
     }
@@ -133,8 +147,8 @@ contract AMMRouter is ReentrancyGuard {
     ) external timely(deadline) nonReentrant returns (uint256 output) {
         if (input == 0) revert AMMLibrary.InvalidAmount();
         AMMPair pair = _pair(a, b);
-        IERC20(a).safeTransferFrom(msg.sender, address(pair), input);
-        output = pair.swap(a, msg.sender);
+        _prepare(a, address(pair), input);
+        output = pair.swap(a, msg.sender, input);
         if (output < minOut) revert Slippage();
     }
 }
