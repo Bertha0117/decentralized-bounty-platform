@@ -3,12 +3,13 @@ A decentralized bounty platform built on Ethereum, featuring smart contract-base
 
 ## Smart contracts
 
-The Solidity contracts use Foundry. From the repository root, run:
+The Solidity contracts use Hardhat 3. Install Node.js 22.13.0 or a later supported LTS release with npm. From the repository root, run:
 
 ```sh
 cd contracts
-forge build
-forge test
+npm ci
+npm run build
+npm test
 ```
 
 `BountyEscrow` is the starting point for bounty escrow. The initial test checks deployment.

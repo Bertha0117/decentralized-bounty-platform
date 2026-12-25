@@ -1,0 +1,16 @@
+{
+  "name": "decentralized-bounty-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "devDependencies": {
+    "hardhat": "^3.25.0"
+  }
+}

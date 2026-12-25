@@ -1,5 +1,7 @@
-contracts/out/
+contracts/node_modules/
+contracts/artifacts/
 contracts/cache/
+contracts/out/
 contracts/broadcast/
 .env
 .env.*
