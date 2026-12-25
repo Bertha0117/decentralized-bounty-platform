@@ -6,3 +6,4 @@ contracts/broadcast/
 .env
 .env.*
 !.env.example
+contracts/deployments/

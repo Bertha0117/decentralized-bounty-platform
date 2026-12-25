@@ -13,3 +13,5 @@ npm test
 ```
 
 `BountyEscrow` is the starting point for bounty escrow. The initial test checks deployment.
+
+See [DeFi contracts, integration and tests](contracts/docs/DeFi设计说明.md) for the AMM and staking modules.
