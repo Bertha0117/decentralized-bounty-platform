@@ -62,9 +62,13 @@ function nowIso(): string {
 export interface TxOutcome {
   txHash: string;
   blockNumber: number;
-  proposalId?: number;
-  taskId?: number;
+  proposalId?: string;
+  taskId?: string;
   record?: SwapRecord | LiquidityRecord | Proposal;
+}
+
+function nextDemoId(items: { id: string }[], floor = 0): string {
+  return String(items.reduce((max, item) => Math.max(max, Number(item.id) || 0), floor) + 1);
 }
 
 export const useDemoStore = defineStore("demo", {
@@ -73,7 +77,7 @@ export const useDemoStore = defineStore("demo", {
     publishedTasks(state): Task[] {
       return state.tasks
         .filter((t) => t.recordStatus === "PUBLISHED")
-        .sort((a, b) => b.id - a.id);
+        .sort((a, b) => Number(b.id) - Number(a.id));
     },
     personaByAddress: (state) => (address: string | null) => {
       if (!address) return null;
@@ -125,10 +129,13 @@ export const useDemoStore = defineStore("demo", {
       for (const t of this.transactions) if (t.blockNumber) blocks.push(t.blockNumber);
       return blocks.reduce((max, n) => Math.max(max, n), BLOCK) + 1;
     },
-    taskById(id: number): Task | undefined {
+    taskById(id: string): Task | undefined {
       return this.tasks.find((t) => t.id === id);
     },
-    proposalById(id: number): Proposal | undefined {
+    taskByChainId(chainTaskId: number): Task | undefined {
+      return this.tasks.find((t) => t.chainTaskId === chainTaskId);
+    },
+    proposalById(id: string): Proposal | undefined {
       return this.proposals.find((p) => p.id === id);
     },
     recordTx(wallet: string, action: TransactionRecord["action"], title: string, txHash: string, blockNumber: number, detail?: string) {
@@ -156,7 +163,7 @@ export const useDemoStore = defineStore("demo", {
       return this.balances[address];
     },
 
-    claimTask(taskId: number, actor: string): TxOutcome {
+    claimTask(taskId: string, actor: string): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("任务不存在");
       const check = canClaimTask(task, actor, nowSec());
@@ -181,7 +188,7 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, taskId: task.id };
     },
 
-    submitWork(taskId: number, actor: string, input: SubmissionInput): TxOutcome {
+    submitWork(taskId: string, actor: string, input: SubmissionInput): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("任务不存在");
       const check = canSubmitWork(task, actor, nowSec());
@@ -224,7 +231,7 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, taskId: task.id };
     },
 
-    approveWork(taskId: number, actor: string): TxOutcome {
+    approveWork(taskId: string, actor: string): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("任务不存在");
       const check = canApproveWork(task, actor);
@@ -252,7 +259,7 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, taskId: task.id };
     },
 
-    claimAfterReview(taskId: number, actor: string): TxOutcome {
+    claimAfterReview(taskId: string, actor: string): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("任务不存在");
       const check = canClaimAfterReview(task, actor, nowSec());
@@ -278,7 +285,7 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, taskId: task.id };
     },
 
-    cancelTask(taskId: number, actor: string): TxOutcome {
+    cancelTask(taskId: string, actor: string): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("任务不存在");
       const check = canCancelTask(task, actor);
@@ -304,7 +311,7 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, taskId: task.id };
     },
 
-    refundExpired(taskId: number, actor: string): TxOutcome {
+    refundExpired(taskId: string, actor: string): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("任务不存在");
       const check = canRefundExpired(task, nowSec());
@@ -330,7 +337,7 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, taskId: task.id };
     },
 
-    openDispute(taskId: number, actor: string, input: DisputeInput): TxOutcome {
+    openDispute(taskId: string, actor: string, input: DisputeInput): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("任务不存在");
       const check = canOpenDispute(task, actor, nowSec());
@@ -370,8 +377,10 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, proposalId, taskId: task.id };
     },
 
-    createDisputeProposalInternal(task: Task, proposer: string, workerBps: number, snapshotBlock: number, createdAt: string): number {
-      const id = this.proposals.reduce((max, p) => Math.max(max, p.id), 100) + 1;
+    createDisputeProposalInternal(task: Task, proposer: string, workerBps: number, snapshotBlock: number, createdAt: string): string {
+      const id = nextDemoId(this.proposals, 100);
+      if (task.chainTaskId == null) throw new Error("任务尚未发布到链上，不能创建仲裁提案");
+      const chainTaskId = task.chainTaskId;
       const quorum = (BigInt("100000") * 10n ** 18n * 4n / 100n).toString();
       const proposal: Proposal = {
         id,
@@ -394,7 +403,7 @@ export const useDemoStore = defineStore("demo", {
         values: ["0"],
         calldatas: ["0x"],
         descriptionHash: bytes32FromText("proposal-" + id + "-" + createdAt),
-        dispute: { taskId: task.id, workerBps },
+        dispute: { taskId: chainTaskId, workerBps },
         votes: [],
       };
       this.proposals.unshift(proposal);
@@ -408,17 +417,19 @@ export const useDemoStore = defineStore("demo", {
       if (!description) throw new Error("请填写提案说明");
       const block = this.nextBlock();
       const txHash = randomHex32();
-      let proposalId: number;
+      const proposalId = nextDemoId(this.proposals, 100);
       if (input.kind === "dispute") {
-        const task = input.taskId ? this.taskById(input.taskId) : undefined;
+        const task = input.taskId != null ? this.taskByChainId(input.taskId) : undefined;
         if (!task) throw new Error("请选择存在争议的任务");
+        if (task.chainTaskId == null) throw new Error("该任务尚未发布到链上，不能发起仲裁提案");
         if (task.chainStatus !== "Disputed") throw new Error("只有争议中的任务可以发起仲裁提案");
         const existing = this.proposals.find(
-          (p) => p.dispute?.taskId === task.id && (p.state === "Pending" || p.state === "Active" || p.state === "Succeeded")
+          (p) =>
+            p.dispute?.taskId === task.chainTaskId &&
+            (p.state === "Pending" || p.state === "Active" || p.state === "Succeeded")
         );
         if (existing) throw new Error("该任务已有进行中的仲裁提案 #" + existing.id);
         const workerBps = Math.max(0, Math.min(10000, Math.round(Number(input.workerBps ?? 6000))));
-        proposalId = this.proposals.reduce((max, p) => Math.max(max, p.id), 100) + 1;
         const quorum = (BigInt("100000") * 10n ** 18n * 4n / 100n).toString();
         this.proposals.unshift({
           id: proposalId,
@@ -437,11 +448,10 @@ export const useDemoStore = defineStore("demo", {
           values: ["0"],
           calldatas: ["0x"],
           descriptionHash: bytes32FromText(title + description + nowIso()),
-          dispute: { taskId: task.id, workerBps },
+          dispute: { taskId: task.chainTaskId, workerBps },
           votes: [],
         });
       } else {
-        proposalId = this.proposals.reduce((max, p) => Math.max(max, p.id), 100) + 1;
         const quorum = (BigInt("100000") * 10n ** 18n * 4n / 100n).toString();
         this.proposals.unshift({
           id: proposalId,
@@ -469,7 +479,7 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, proposalId };
     },
 
-    voteOnProposal(proposalId: number, actor: string, support: VoteSupport): TxOutcome {
+    voteOnProposal(proposalId: string, actor: string, support: VoteSupport): TxOutcome {
       const proposal = this.proposalById(proposalId);
       if (!proposal) throw new Error("提案不存在");
       if (proposal.state !== "Active") throw new Error("该提案当前不可投票");
@@ -489,16 +499,16 @@ export const useDemoStore = defineStore("demo", {
       return { txHash, blockNumber: block, proposalId };
     },
 
-    executeProposal(proposalId: number, actor: string): TxOutcome {
+    executeProposal(proposalId: string, actor: string): TxOutcome {
       const proposal = this.proposalById(proposalId);
       if (!proposal) throw new Error("提案不存在");
       if (proposal.state !== "Succeeded") throw new Error("只有已通过的提案可以执行");
       const block = this.nextBlock();
       const txHash = randomHex32();
       proposal.state = "Executed";
-      let resolvedTaskId: number | undefined;
+      let resolvedTaskId: string | undefined;
       if (proposal.dispute) {
-        const task = this.taskById(proposal.dispute.taskId);
+        const task = this.taskByChainId(proposal.dispute.taskId);
         if (task) {
           if (task.chainStatus !== "Disputed") throw new Error("关联任务当前不处于争议状态");
           const bountyAmount = BigInt(task.bountyAmount);
@@ -738,7 +748,7 @@ export const useDemoStore = defineStore("demo", {
       return this.profiles[actor];
     },
 
-    saveDraft(actor: string, input: TaskDraftInput, existingId?: number): Task {
+    saveDraft(actor: string, input: TaskDraftInput, existingId?: string): Task {
       if (!input.title.trim()) throw new Error("请填写任务标题");
       if (input.title.trim().length > 100) throw new Error("任务标题最多 100 个字");
       if (existingId) {
@@ -759,7 +769,7 @@ export const useDemoStore = defineStore("demo", {
         this.persist();
         return task;
       }
-      const id = this.tasks.reduce((max, t) => Math.max(max, t.id), 0) + 1;
+      const id = nextDemoId(this.tasks);
       const created = nowIso();
       const task: Task = {
         id,
@@ -792,7 +802,7 @@ export const useDemoStore = defineStore("demo", {
       return task;
     },
 
-    publishTaskDraft(actor: string, taskId: number): TxOutcome {
+    publishTaskDraft(actor: string, taskId: string): TxOutcome {
       const task = this.taskById(taskId);
       if (!task) throw new Error("草稿不存在");
       if (task.publisher.toLowerCase() !== actor.toLowerCase()) throw new Error("只能发布自己创建的任务");

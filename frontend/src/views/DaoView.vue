@@ -32,7 +32,7 @@ const proposalModalOpen = ref(false);
 const filter = ref<"all" | "active" | "executable" | "ended">("all");
 const delegateInput = ref("");
 const delegating = ref(false);
-const busyId = ref<number | null>(null);
+const busyId = ref<string | null>(null);
 
 async function load() {
   loading.value = true;
@@ -77,7 +77,10 @@ const disputedTasks = computed(() => {
   return chainTasks.value.filter((t) => {
     if (t.chainStatus !== "Disputed") return false;
     const hasOpen = proposals.value.some(
-      (p) => p.dispute?.taskId === t.id && (p.state === "Active" || p.state === "Pending" || p.state === "Succeeded" || p.state === "Queued")
+      (p) =>
+        t.chainTaskId != null &&
+        p.dispute?.taskId === t.chainTaskId &&
+        (p.state === "Active" || p.state === "Pending" || p.state === "Succeeded" || p.state === "Queued")
     );
     return !hasOpen;
   });
@@ -154,7 +157,7 @@ async function onCreateProposal(input: ProposalInput) {
   proposalModalOpen.value = false;
   const res = await repository.createProposal(input);
   if (res.ok) {
-    const outcome = res.result as { proposalId?: number } | undefined;
+    const outcome = res.result as { proposalId?: string } | undefined;
     if (outcome?.proposalId) await router.push("/dao/" + outcome.proposalId);
     else await load();
   }

@@ -28,6 +28,10 @@ async function usePersona(key: string) {
   wallet.selectPersona(key);
   await afterAuth();
 }
+
+function reloadPage() {
+  if (typeof window !== "undefined") window.location.reload();
+}
 </script>
 
 <template>
@@ -45,13 +49,25 @@ async function usePersona(key: string) {
           <div class="wallet-option-text">
             <h4>MetaMask 浏览器钱包</h4>
             <p>
-              {{ hasMetaMask ? "已检测到钱包扩展。将切换到 Sepolia（11155111），签名登录并签发 JWT。" : "未检测到 MetaMask 扩展。仍可使用下方演示身份体验前端。" }}
+              {{
+                hasMetaMask
+                  ? "已检测到钱包扩展。将切换到测试网络（Sepolia / 本地 Hardhat），签名登录并签发 JWT。"
+                  : "未检测到 MetaMask。请在打开本页面的 Chrome / Edge 中安装并启用 MetaMask 后刷新；Codex 内置预览浏览器无法加载钱包扩展。仍可使用下方演示身份体验前端。"
+              }}
             </p>
           </div>
-          <button type="button" class="btn btn-primary" :disabled="wallet.connecting || !hasMetaMask" @click="useMetaMask">
+          <button v-if="hasMetaMask" type="button" class="btn btn-primary" :disabled="wallet.connecting" @click="useMetaMask">
             <AppIcon :name="wallet.connecting ? 'loader' : 'wallet'" :size="16" :spin="wallet.connecting" />
             {{ wallet.connecting ? "正在连接…" : "连接 MetaMask" }}
           </button>
+          <div v-else class="wallet-install">
+            <a class="btn btn-primary" href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">
+              <AppIcon name="external-link" :size="16" /> 安装 MetaMask
+            </a>
+            <button type="button" class="btn btn-ghost" @click="reloadPage">
+              <AppIcon name="refresh" :size="15" /> 已安装，刷新页面
+            </button>
+          </div>
         </div>
         <div v-if="wallet.error" class="wallet-error" role="alert">
           <AppIcon name="alert-circle" :size="16" />
@@ -129,6 +145,12 @@ async function usePersona(key: string) {
   font-size: 12px;
   color: var(--ink-3);
   line-height: 1.5;
+}
+.wallet-install {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .wallet-error {
   display: flex;
@@ -250,6 +272,12 @@ async function usePersona(key: string) {
   }
   .wallet-option .btn {
     width: 100%;
+  }
+  .wallet-install {
+    width: 100%;
+  }
+  .wallet-install .btn {
+    flex: 1 1 160px;
   }
 }
 </style>

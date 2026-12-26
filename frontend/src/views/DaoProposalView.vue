@@ -24,7 +24,7 @@ const app = useAppStore();
 const wallet = useWalletStore();
 const toast = useToastStore();
 
-const proposalId = computed(() => Number(route.params.id));
+const proposalId = computed(() => String(route.params.id || ""));
 const loading = ref(true);
 const error = ref("");
 const proposal = ref<Proposal | null>(null);

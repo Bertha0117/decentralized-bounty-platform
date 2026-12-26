@@ -24,7 +24,7 @@ const doneSteps = computed(() => tx.steps.filter((s) => s.status === "done").len
 </script>
 
 <template>
-  <UiModal v-model="open" :size="md" :close-on-backdrop="false" :title="tx.title || '交易确认'" :subtitle="tx.subtitle">
+  <UiModal v-model="open" size="md" :close-on-backdrop="false" :title="tx.title || '交易确认'" :subtitle="tx.subtitle">
     <div class="tx-modal">
       <div class="tx-status-hero" :class="'tx-' + tx.status">
         <span class="tx-status-icon">

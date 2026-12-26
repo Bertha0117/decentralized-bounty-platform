@@ -116,7 +116,9 @@ const totalEarned = computed(() => {
     const bounty = BigInt(t.bountyAmount || "0");
     if (t.chainStatus === "Completed") sum += bounty;
     else if (t.chainStatus === "Resolved") {
-      const p = executedProposals.value.find((x) => x.dispute?.taskId === t.id);
+      const p = executedProposals.value.find(
+        (x) => t.chainTaskId != null && x.dispute?.taskId === t.chainTaskId
+      );
       const bps = p?.dispute?.workerBps ?? 6000;
       sum += (bounty * BigInt(bps)) / 10000n;
     }

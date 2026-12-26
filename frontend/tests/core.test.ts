@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { createPinia, setActivePinia } from "pinia";
 import { parseUnits } from "ethers";
 import { createSeedState, DEMO_PERSONAS, ADDR, musdc, bounty } from "@/data/seed";
+import type { TaskTransactionResult } from "@/api";
 import { useDemoStore } from "@/stores/demo";
+import { normalizeProposal, normalizeTask } from "@/services/normalize";
+import { registerAndWaitForTask } from "@/services/taskTransaction";
 import {
   getAmountOut,
   humanPrice,
@@ -62,31 +65,153 @@ test("format utilities handle token precision and display", () => {
   assert.match(formatTimeLeft(now - 60), /^已截止 /);
 });
 
+test("live API IDs stay as strings and preserve DAO proposal precision", () => {
+  const taskUuid = "7f75a8b1-4e2d-4f7f-9d10-123456789abc";
+  const task = normalizeTask({
+    id: taskUuid,
+    chainTaskId: 42,
+    metadataId: "0x" + "1".repeat(64),
+    title: "UUID task",
+    bountyAmount: "120000000",
+    deadline: now + 3600,
+    publisher: ADDR.publisher,
+  });
+  assert.equal(task.id, taskUuid);
+  assert.equal(task.offchainTaskId, taskUuid);
+
+  const associatedChainTask = normalizeTask({
+    id: 42,
+    offchainTaskId: taskUuid,
+    chainTaskId: 42,
+    metadataId: "0x" + "2".repeat(64),
+    title: "Associated chain task",
+    bountyAmount: "120000000",
+    deadline: now + 3600,
+    publisher: ADDR.publisher,
+  });
+  assert.equal(associatedChainTask.id, taskUuid);
+
+  const proposalId = "1234567890123456789012345678901234567890";
+  const proposal = normalizeProposal({
+    proposalId,
+    cachedState: "Active",
+    description: "Precision-safe proposal",
+    proposer: ADDR.governor,
+    voteStart: 100,
+    voteEnd: 200,
+    targets: [],
+    values: [],
+    calldatas: [],
+  });
+  assert.equal(proposal.id, proposalId);
+  assert.equal(proposal.state, "Active");
+  assert.equal(proposal.snapshotBlock, 100);
+  assert.equal(proposal.deadlineBlock, 200);
+});
+
+test("task transaction registration only succeeds after backend confirmation", async () => {
+  const tx = (status = "PENDING", failureReason: string | null = null): TaskTransactionResult => ({
+    id: "registration-id",
+    taskId: "task-uuid",
+    action: "CLAIM",
+    txHash: "0x" + "a".repeat(64),
+    status,
+    blockNumber: null,
+    confirmations: 0,
+    failureReason,
+    createdAt: new Date().toISOString(),
+  });
+  const neverSleeps = async () => {};
+
+  await assert.rejects(
+    () =>
+      registerAndWaitForTask(
+        "task-uuid",
+        "CLAIM",
+        tx().txHash,
+        undefined,
+        {
+          registerTaskTransaction: async () => {
+            throw new Error("HTTP 500");
+          },
+          getTaskTransaction: async () => tx("CONFIRMED"),
+        },
+        { attempts: 1, intervalMs: 0, timeoutSeconds: 1, sleep: neverSleeps }
+      ),
+    /后端交易登记失败：HTTP 500/
+  );
+
+  await assert.rejects(
+    () =>
+      registerAndWaitForTask(
+        "task-uuid",
+        "CLAIM",
+        tx().txHash,
+        undefined,
+        {
+          registerTaskTransaction: async () => tx("PENDING"),
+          getTaskTransaction: async () => tx("PENDING"),
+        },
+        { attempts: 2, intervalMs: 0, timeoutSeconds: 1, sleep: neverSleeps }
+      ),
+    /1 秒内未完成核验确认/
+  );
+
+  await assert.rejects(
+    () =>
+      registerAndWaitForTask(
+        "task-uuid",
+        "CLAIM",
+        tx().txHash,
+        undefined,
+        {
+          registerTaskTransaction: async () => tx("PENDING"),
+          getTaskTransaction: async () => tx("FAILED", "事件与预期不符"),
+        },
+        { attempts: 1, intervalMs: 0, timeoutSeconds: 1, sleep: neverSleeps }
+      ),
+    /事件与预期不符/
+  );
+
+  const confirmed = await registerAndWaitForTask(
+    "task-uuid",
+    "CLAIM",
+    tx().txHash,
+    undefined,
+    {
+      registerTaskTransaction: async () => tx("PENDING"),
+      getTaskTransaction: async () => tx("CONFIRMED"),
+    },
+    { attempts: 1, intervalMs: 0, timeoutSeconds: 1, sleep: neverSleeps }
+  );
+  assert.equal(confirmed.status, "CONFIRMED");
+});
+
 test("task action rules follow contract state machine", () => {
   const state = createSeedState();
-  const t1 = state.tasks.find((t) => t.id === 1)!;
+  const t1 = state.tasks.find((t) => t.id === "1")!;
   assert.equal(canClaimTask(t1, ADDR.developer, now).allowed, true);
   assert.equal(canClaimTask(t1, ADDR.publisher, now).allowed, false, "publisher cannot claim own task");
 
-  const t6 = state.tasks.find((t) => t.id === 6)!;
+  const t6 = state.tasks.find((t) => t.id === "6")!;
   assert.equal(canCancelTask(t6, ADDR.creator).allowed, true);
   assert.equal(canCancelTask(t6, ADDR.developer).allowed, false);
 
-  const t7 = state.tasks.find((t) => t.id === 7)!;
+  const t7 = state.tasks.find((t) => t.id === "7")!;
   assert.equal(canRefundExpired(t7, now).allowed, true);
   assert.equal(canClaimTask(t7, ADDR.developer, now).allowed, false);
 
-  const t2 = state.tasks.find((t) => t.id === 2)!;
+  const t2 = state.tasks.find((t) => t.id === "2")!;
   assert.equal(canSubmitWork(t2, ADDR.developer, now).allowed, true);
   assert.equal(canSubmitWork(t2, ADDR.publisher, now).allowed, false);
 
-  const t3 = state.tasks.find((t) => t.id === 3)!;
+  const t3 = state.tasks.find((t) => t.id === "3")!;
   assert.equal(canApproveWork(t3, ADDR.publisher).allowed, true);
   assert.equal(canApproveWork(t3, ADDR.developer).allowed, false);
   assert.equal(canOpenDispute(t3, ADDR.publisher, now).allowed, true);
   assert.equal(canOpenDispute(t3, ADDR.developer, now).allowed, true);
 
-  const t4 = state.tasks.find((t) => t.id === 4)!;
+  const t4 = state.tasks.find((t) => t.id === "4")!;
   assert.equal(canClaimAfterReview(t4, ADDR.developer, now).allowed, true);
   assert.equal(canOpenDispute(t4, ADDR.developer, now).allowed, false, "review period ended");
 });
@@ -96,24 +221,24 @@ test("demo store: claim -> submit -> approve completes task and pays bounty", ()
   const d = useDemoStore();
   d.resetDemo();
   const before = BigInt(d.balanceOf(ADDR.developer).musdc);
-  const task = d.taskById(6)!;
+  const task = d.taskById("6")!;
   assert.equal(task.chainStatus, "Open");
 
-  d.claimTask(6, ADDR.developer);
-  assert.equal(d.taskById(6)!.chainStatus, "Claimed");
-  assert.equal(d.taskById(6)!.worker, ADDR.developer);
+  d.claimTask("6", ADDR.developer);
+  assert.equal(d.taskById("6")!.chainStatus, "Claimed");
+  assert.equal(d.taskById("6")!.worker, ADDR.developer);
 
-  d.submitWork(6, ADDR.developer, {
+  d.submitWork("6", ADDR.developer, {
     description: "已完成部署脚本与一键启动配置，并提交 README 与验证截图。",
     repositoryUrl: "https://github.com/example/deploy-scripts",
     fileNames: ["deploy.sh", "README.md"],
   });
-  assert.equal(d.taskById(6)!.chainStatus, "Submitted");
-  assert.equal(d.taskById(6)!.submissions.length, 1);
-  assert.ok(d.taskById(6)!.reviewEndsAt && d.taskById(6)!.reviewEndsAt! > now);
+  assert.equal(d.taskById("6")!.chainStatus, "Submitted");
+  assert.equal(d.taskById("6")!.submissions.length, 1);
+  assert.ok(d.taskById("6")!.reviewEndsAt && d.taskById("6")!.reviewEndsAt! > now);
 
-  d.approveWork(6, ADDR.creator);
-  assert.equal(d.taskById(6)!.chainStatus, "Completed");
+  d.approveWork("6", ADDR.creator);
+  assert.equal(d.taskById("6")!.chainStatus, "Completed");
   const after = BigInt(d.balanceOf(ADDR.developer).musdc);
   assert.equal(after - before, BigInt(task.bountyAmount));
 });
@@ -123,20 +248,20 @@ test("demo store: cancel, expired refund and dispute -> execute arbitration", ()
   const d = useDemoStore();
   d.resetDemo();
 
-  d.cancelTask(6, ADDR.creator);
-  assert.equal(d.taskById(6)!.chainStatus, "Cancelled");
+  d.cancelTask("6", ADDR.creator);
+  assert.equal(d.taskById("6")!.chainStatus, "Cancelled");
 
-  d.refundExpired(7, ADDR.publisher);
-  assert.equal(d.taskById(7)!.chainStatus, "Expired");
+  d.refundExpired("7", ADDR.publisher);
+  assert.equal(d.taskById("7")!.chainStatus, "Expired");
 
   const devBefore = BigInt(d.balanceOf(ADDR.developer).musdc);
   const creatorBefore = BigInt(d.balanceOf(ADDR.creator).musdc);
-  const p102 = d.proposalById(102)!;
+  const p102 = d.proposalById("102")!;
   assert.equal(p102.state, "Succeeded");
-  d.executeProposal(102, ADDR.governor);
-  assert.equal(d.proposalById(102)!.state, "Executed");
-  assert.equal(d.taskById(12)!.chainStatus, "Resolved");
-  const task12Bounty = BigInt(d.taskById(12)!.bountyAmount);
+  d.executeProposal("102", ADDR.governor);
+  assert.equal(d.proposalById("102")!.state, "Executed");
+  assert.equal(d.taskById("12")!.chainStatus, "Resolved");
+  const task12Bounty = BigInt(d.taskById("12")!.bountyAmount);
   assert.equal(BigInt(d.balanceOf(ADDR.developer).musdc) - devBefore, (task12Bounty * 7000n) / 10000n);
   assert.equal(BigInt(d.balanceOf(ADDR.creator).musdc) - creatorBefore, (task12Bounty * 3000n) / 10000n);
 });
@@ -177,10 +302,10 @@ test("demo store: swap, liquidity, staking, voting and delegation", () => {
   // governor votes on proposal 101
   const govPower = BigInt(d.votingPowerOf(ADDR.governor));
   assert.ok(govPower > 0n);
-  const forBefore = BigInt(d.proposalById(101)!.forVotes);
-  d.voteOnProposal(101, ADDR.governor, "for");
-  assert.equal(BigInt(d.proposalById(101)!.forVotes), forBefore + govPower);
-  assert.throws(() => d.voteOnProposal(101, ADDR.governor, "for"), /已经为该提案投过票/);
+  const forBefore = BigInt(d.proposalById("101")!.forVotes);
+  d.voteOnProposal("101", ADDR.governor, "for");
+  assert.equal(BigInt(d.proposalById("101")!.forVotes), forBefore + govPower);
+  assert.throws(() => d.voteOnProposal("101", ADDR.governor, "for"), /已经为该提案投过票/);
 
   // delegate to another address removes own voting power, delegate back restores
   d.delegateVotes(ADDR.governor, ADDR.developer);

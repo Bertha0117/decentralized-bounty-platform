@@ -38,7 +38,7 @@ public class SecurityConfig {
   }
 
   @Bean
-  CorsConfigurationSource cors(Environment env) {
+  CorsConfigurationSource corsConfigurationSource(Environment env) {
     var c = new CorsConfiguration();
     c.setAllowedOrigins(
         Arrays.stream(env.getRequiredProperty("app.origins").split(","))

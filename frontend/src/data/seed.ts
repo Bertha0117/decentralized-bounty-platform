@@ -18,7 +18,7 @@ import type {
   UserProfile,
 } from "@/types";
 
-export const DEMO_STATE_VERSION = 4;
+export const DEMO_STATE_VERSION = 5;
 
 export const DEMO_PERSONAS: Persona[] = [
   {
@@ -114,7 +114,7 @@ const file = (name: string, size: number): DemoFile => ({ id: "file-" + name, na
 function makeTask(partial: Partial<Task> & Pick<Task, "id" | "title" | "description" | "category" | "bountyAmount" | "deadline" | "acceptanceCriteria" | "publisher">): Task {
   const created = partial.createdAt || iso(1);
   return {
-    chainTaskId: partial.id <= 12 ? partial.id : null,
+    chainTaskId: Number(partial.id) <= 12 ? Number(partial.id) : null,
     metadataId: h("metadata:" + partial.id + ":" + partial.title),
     attachmentIds: [],
     attachmentFiles: [],
@@ -139,7 +139,7 @@ export function createSeedState() {
 
   const tasks: Task[] = [
     makeTask({
-      id: 1,
+      id: "1",
       title: "开发基于 Solidity 的链上投票合约",
       category: "DEVELOPMENT",
       bountyAmount: musdc("120"),
@@ -155,7 +155,7 @@ export function createSeedState() {
       events: [ev("1-create", "TaskCreated", "任务已创建并托管赏金", "120 mUSDC 已进入 BountyEscrow", 8, iso(1), ADDR.publisher)],
     }),
     makeTask({
-      id: 2,
+      id: "2",
       title: "设计 DAO 治理数据看板 UI",
       category: "DESIGN",
       bountyAmount: musdc("85"),
@@ -176,7 +176,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 3,
+      id: "3",
       title: "撰写质押奖励机制技术说明",
       category: "WRITING",
       bountyAmount: musdc("60"),
@@ -194,7 +194,7 @@ export function createSeedState() {
       submissions: [
         {
           id: "sub-3",
-          taskId: 3,
+          taskId: "3",
           author: ADDR.developer,
           description: "已完成 12 页技术说明，包含 APR 推导、奖励资金池、精度与边界条件分析，并补充了 3 个数值算例。",
           repositoryUrl: "https://github.com/example/staking-reward-notes",
@@ -212,7 +212,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 4,
+      id: "4",
       title: "实现 AMM 滑点保护与报价模块",
       category: "DEVELOPMENT",
       bountyAmount: musdc("150"),
@@ -229,7 +229,7 @@ export function createSeedState() {
       submissions: [
         {
           id: "sub-4",
-          taskId: 4,
+          taskId: "4",
           author: ADDR.developer,
           description: "已完成报价与滑点保护模块，包含 BigInt 精度处理、价格影响计算与 18 个单元测试，全部通过。",
           repositoryUrl: "https://github.com/example/amm-quote-module",
@@ -247,7 +247,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 5,
+      id: "5",
       title: "Solidity 安全审计与测试报告",
       category: "DEVELOPMENT",
       bountyAmount: musdc("200"),
@@ -264,7 +264,7 @@ export function createSeedState() {
       submissions: [
         {
           id: "sub-5",
-          taskId: 5,
+          taskId: "5",
           author: ADDR.developer,
           description: "完成 3 份核心合约的静态审查与 46 项测试验证，未发现高危问题，输出 9 条低风险优化建议并已复核。",
           repositoryUrl: "https://github.com/example/solidity-audit-report",
@@ -283,7 +283,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 6,
+      id: "6",
       title: "部署脚本与本地链一键启动配置",
       category: "DEVELOPMENT",
       bountyAmount: musdc("80"),
@@ -297,7 +297,7 @@ export function createSeedState() {
       events: [ev("6-create", "TaskCreated", "任务已创建并托管赏金", "80 mUSDC 已进入托管", 112, iso(0.5), ADDR.creator)],
     }),
     makeTask({
-      id: 7,
+      id: "7",
       title: "NFT 纪念徽章视觉设计",
       category: "DESIGN",
       bountyAmount: musdc("45"),
@@ -311,7 +311,7 @@ export function createSeedState() {
       events: [ev("7-create", "TaskCreated", "任务已创建并托管赏金", "45 mUSDC 已进入托管", 120, iso(9), ADDR.creator)],
     }),
     makeTask({
-      id: 8,
+      id: "8",
       title: "品牌官网文案与白皮书初稿",
       category: "WRITING",
       bountyAmount: musdc("70"),
@@ -328,7 +328,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 9,
+      id: "9",
       title: "跨链桥安全研究综述",
       category: "OTHER",
       bountyAmount: musdc("150"),
@@ -344,7 +344,7 @@ export function createSeedState() {
       submissions: [
         {
           id: "sub-9",
-          taskId: 9,
+          taskId: "9",
           author: ADDR.developer,
           description: "提交 24 页综述与 7 个案例复盘，覆盖消息验证、流动性托管与可达性风险。",
           repositoryUrl: "https://github.com/example/bridge-security-review",
@@ -358,7 +358,7 @@ export function createSeedState() {
       disputes: [
         {
           id: "dispute-9",
-          taskId: 9,
+          taskId: "9",
           author: ADDR.creator,
           reason: "综述第 4 章缺少对可达性风险的修复建议，与验收标准第 3 条不完全一致。",
           fileNames: ["acceptance-notes.md"],
@@ -377,7 +377,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 10,
+      id: "10",
       title: "开发任务成果评审助手",
       category: "DEVELOPMENT",
       bountyAmount: musdc("180"),
@@ -394,7 +394,7 @@ export function createSeedState() {
       submissions: [
         {
           id: "sub-10",
-          taskId: 10,
+          taskId: "10",
           author: ADDR.developer,
           description: "已完成检查清单生成与仓库摘要模块，附 26 个测试用例和 90 秒演示视频。",
           repositoryUrl: "https://github.com/example/review-assistant",
@@ -408,7 +408,7 @@ export function createSeedState() {
       disputes: [
         {
           id: "dispute-10",
-          taskId: 10,
+          taskId: "10",
           author: ADDR.creator,
           reason: "成果缺少对评审流程异常分支的处理说明，与验收标准第 3 条不一致，申请按 60% 比例结算给开发者。",
           fileNames: ["review-feedback.pdf"],
@@ -426,7 +426,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 11,
+      id: "11",
       title: "整理任务大厅筛选体验优化清单",
       category: "DESIGN",
       bountyAmount: musdc("55"),
@@ -443,7 +443,7 @@ export function createSeedState() {
       submissions: [
         {
           id: "sub-11",
-          taskId: 11,
+          taskId: "11",
           author: ADDR.developer,
           description: "完成 28 项体验优化清单与 6 张低保真原型，按 P0 / P1 / P2 排定优先级。",
           repositoryUrl: "https://github.com/example/task-filter-ux",
@@ -461,7 +461,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 12,
+      id: "12",
       title: "优化质押收益计算公式文档",
       category: "WRITING",
       bountyAmount: musdc("75"),
@@ -478,7 +478,7 @@ export function createSeedState() {
       submissions: [
         {
           id: "sub-12",
-          taskId: 12,
+          taskId: "12",
           author: ADDR.developer,
           description: "已按最新 APR 口径补充边界说明并完成一版修订，发布者超过 24 小时未验收，申请 DAO 仲裁。",
           repositoryUrl: "https://github.com/example/staking-doc-revision",
@@ -492,7 +492,7 @@ export function createSeedState() {
       disputes: [
         {
           id: "dispute-12",
-          taskId: 12,
+          taskId: "12",
           author: ADDR.developer,
           reason: "修订已按验收标准完成，发布者长期未验收，申请按 70% 比例结算给开发者。",
           fileNames: ["revision-changelog.md"],
@@ -510,7 +510,7 @@ export function createSeedState() {
       ],
     }),
     makeTask({
-      id: 13,
+      id: "13",
       title: "开发跨链消息看板原型",
       category: "DEVELOPMENT",
       bountyAmount: musdc("110"),
@@ -534,7 +534,7 @@ export function createSeedState() {
 
   const proposals: Proposal[] = [
     {
-      id: 101,
+      id: "101",
       title: "争议仲裁：开发任务成果评审助手",
       description:
         "发布者认为任务 #10 的交付成果未覆盖验收标准第 3 条中的异常分支说明，开发者已提交仓库与演示视频。请 BOUNTY 持有者投票决定是否按 60% 赏金支付给开发者、40% 退还发布者。",
@@ -559,7 +559,7 @@ export function createSeedState() {
       ],
     },
     {
-      id: 102,
+      id: "102",
       title: "争议仲裁：优化质押收益计算公式文档",
       description:
         "任务 #12 的开发者已按验收标准完成修订，并在提交后等待发布者验收。开发者发起争议并申请按 70% 比例结算。该提案已通过投票，当前等待执行。",
@@ -585,7 +585,7 @@ export function createSeedState() {
       ],
     },
     {
-      id: 103,
+      id: "103",
       title: "争议仲裁：跨链桥安全研究综述",
       description: "任务 #9 的争议已通过投票：开发者获得 60% 赏金（90 mUSDC），发布者退回 40%（60 mUSDC）。提案已执行完毕。",
       proposer: ADDR.governor,
@@ -610,7 +610,7 @@ export function createSeedState() {
       ],
     },
     {
-      id: 104,
+      id: "104",
       title: "社区激励：奖励优质任务提交者",
       description:
         "提案建议从社区奖励池中划拨 5,000 BOUNTY，用于奖励在任务交付中评分最高的前 20 名开发者。投票延迟期内，即将开始投票。",
@@ -631,7 +631,7 @@ export function createSeedState() {
       votes: [],
     },
     {
-      id: 105,
+      id: "105",
       title: "将 AMM 兑换手续费提高至 1%",
       description: "提案建议将 AMM 兑换手续费由 0.3% 提高到 1%，以增加流动性提供者收益。该提案因反对票占优未获通过。",
       proposer: ADDR.voter2,
@@ -656,7 +656,7 @@ export function createSeedState() {
       ],
     },
     {
-      id: 106,
+      id: "106",
       title: "调整 DAO 法定投票率至 4%",
       description: "将 Governor 的法定票数（quorum）调整为 BOUNTY 总供应量的 4%，以保证争议仲裁具有足够代表性。提案已执行。",
       proposer: ADDR.governor,

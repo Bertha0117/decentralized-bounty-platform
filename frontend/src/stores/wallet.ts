@@ -128,9 +128,8 @@ export const useWalletStore = defineStore("wallet", {
       }
       this.connecting = true;
       try {
-        const accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as string[];
-        const address = accounts?.[0];
-        if (!address) throw new Error("钱包没有返回账户");
+        let accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as string[];
+        if (!accounts?.[0]) throw new Error("钱包没有返回账户");
         let hex = (await window.ethereum.request({ method: "eth_chainId" })) as string;
         if (Number.parseInt(hex, 16) !== SEPOLIA_CHAIN_ID) {
           try {
@@ -162,17 +161,25 @@ export const useWalletStore = defineStore("wallet", {
         if (Number.parseInt(hex, 16) !== SEPOLIA_CHAIN_ID) {
           throw new Error("请将 MetaMask 网络切换到 " + SEPOLIA_CHAIN_NAME + "（chainId " + SEPOLIA_CHAIN_ID + "）");
         }
+
+        // 切换到新添加的本地链后，MetaMask 可能要求重新确认站点账户授权；
+        // 不重新授权时 personal_sign 会返回 4100。
+        accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as string[];
+        const authorizedAddress = accounts?.[0];
+        if (!authorizedAddress) throw new Error("钱包没有授权账户");
+
         const provider = new BrowserProvider(window.ethereum as never);
-        const signer = await provider.getSigner();
-        const challenge = await authChallenge(address, String(SEPOLIA_CHAIN_ID));
+        const signer = await provider.getSigner(authorizedAddress);
+        const signerAddress = await signer.getAddress();
+        const challenge = await authChallenge(signerAddress, String(SEPOLIA_CHAIN_ID));
         const signature = await signer.signMessage(challenge.message);
         const login = await authLogin(challenge.challengeId, signature);
-        this.address = address;
+        this.address = signerAddress;
         this.chainId = SEPOLIA_CHAIN_ID;
         this.accessToken = login.accessToken;
         this.user = login.user || null;
         if (typeof localStorage !== "undefined") {
-          localStorage.setItem("bounty-dao-address", address);
+          localStorage.setItem("bounty-dao-address", signerAddress);
           localStorage.setItem("bounty-dao-token", login.accessToken);
         }
         await useAppStore().setMode("live");
@@ -180,8 +187,12 @@ export const useWalletStore = defineStore("wallet", {
         return true;
       } catch (e: unknown) {
         const err = e as { code?: number | string; message?: string };
+        const message = err?.message || "";
         if (err?.code === 4001 || err?.code === "ACTION_REJECTED") {
           this.error = "已取消钱包授权或签名。";
+        } else if (err?.code === 4100 || message.includes("4100") || message.includes("has not been authorized")) {
+          this.error =
+            "MetaMask 未授权当前账户/网络签名（4100）。请确认已选中要使用的账户并在 MetaMask 弹窗中允许连接与签名；若仍失败，可在 MetaMask → 已连接网站中删除 localhost:5173 后重试。";
         } else {
           this.error = err?.message || "连接 MetaMask 失败，请检查后端服务和网络设置。";
         }

@@ -1,5 +1,12 @@
 import * as api from "@/api";
 import { CONTRACTS, SEPOLIA_CHAIN_ID } from "@/config/network";
+import {
+  normalizeDispute,
+  normalizeProposal,
+  normalizeSubmission,
+  normalizeTask,
+} from "@/services/normalize";
+import { registerAndWaitForTask } from "@/services/taskTransaction";
 import { uid } from "@/utils/format";
 import { useAppStore } from "@/stores/app";
 import { useDemoStore, type TxOutcome } from "@/stores/demo";
@@ -71,93 +78,6 @@ function toNullableNum(v: unknown): number | null {
 
 function toStr(v: unknown, fallback = ""): string {
   return v === null || v === undefined ? fallback : String(v);
-}
-
-function normalizeTask(raw: Record<string, any>): Task {
-  const chainStatus = (raw.chainStatus || raw.statusName || null) as TaskStatus | null;
-  const submissions = Array.isArray(raw.submissions) ? raw.submissions.map(normalizeSubmission) : [];
-  const disputes = Array.isArray(raw.disputes) ? raw.disputes.map(normalizeDispute) : [];
-  return {
-    id: toNum(raw.id),
-    offchainTaskId: raw.offchainTaskId !== undefined ? toNullableNum(raw.offchainTaskId) : toNum(raw.id) > 0 ? toNum(raw.id) : null,
-    chainTaskId: toNullableNum(raw.chainTaskId),
-    metadataId: toStr(raw.metadataId),
-    title: toStr(raw.title, "链上任务 #" + toStr(raw.chainTaskId, raw.id)),
-    description: toStr(raw.description, "该任务没有关联的链下描述。"),
-    category: (raw.category || "OTHER") as TaskCategory,
-    bountyAmount: toStr(raw.bountyAmount, "0"),
-    deadline: toNum(raw.deadline),
-    acceptanceCriteria: toStr(raw.acceptanceCriteria, ""),
-    attachmentIds: Array.isArray(raw.attachmentIds) ? raw.attachmentIds.map(String) : [],
-    attachmentFiles: Array.isArray(raw.attachmentFiles) ? raw.attachmentFiles : [],
-    publisher: toStr(raw.publisher),
-    worker: raw.worker ? toStr(raw.worker) : null,
-    recordStatus: raw.recordStatus === "DRAFT" ? "DRAFT" : "PUBLISHED",
-    chainStatus,
-    syncStatus: (raw.syncStatus || "CONFIRMED") as Task["syncStatus"],
-    reviewEndsAt: toNullableNum(raw.reviewEndsAt),
-    version: toNum(raw.version, 1),
-    lastSyncedBlock: toNullableNum(raw.lastSyncedBlock),
-    createdAt: toStr(raw.createdAt, new Date().toISOString()),
-    updatedAt: toStr(raw.updatedAt, toStr(raw.createdAt, new Date().toISOString())),
-    submissions,
-    disputes,
-    events: Array.isArray(raw.events) ? raw.events : [],
-  };
-}
-
-function normalizeSubmission(raw: Record<string, any>) {
-  return {
-    id: toStr(raw.id),
-    taskId: toNum(raw.taskId),
-    author: toStr(raw.author),
-    description: toStr(raw.description),
-    repositoryUrl: raw.repositoryUrl ? toStr(raw.repositoryUrl) : undefined,
-    fileNames: Array.isArray(raw.fileNames) ? raw.fileNames.map(String) : [],
-    resultHash: toStr(raw.resultHash),
-    confirmationStatus: raw.confirmationStatus === "CONFIRMED" ? "CONFIRMED" : "OFFCHAIN_ONLY",
-    txHash: raw.txHash ? toStr(raw.txHash) : undefined,
-    createdAt: toStr(raw.createdAt, new Date().toISOString()),
-  } as Task["submissions"][number];
-}
-
-function normalizeDispute(raw: Record<string, any>) {
-  return {
-    id: toStr(raw.id),
-    taskId: toNum(raw.taskId),
-    author: toStr(raw.author),
-    reason: toStr(raw.reason),
-    fileNames: Array.isArray(raw.fileNames) ? raw.fileNames.map(String) : [],
-    evidenceHash: toStr(raw.evidenceHash),
-    confirmationStatus: raw.confirmationStatus === "CONFIRMED" ? "CONFIRMED" : "OFFCHAIN_ONLY",
-    txHash: raw.txHash ? toStr(raw.txHash) : undefined,
-    createdAt: toStr(raw.createdAt, new Date().toISOString()),
-  } as Task["disputes"][number];
-}
-
-function normalizeProposal(raw: Record<string, any>): Proposal {
-  return {
-    id: toNum(raw.id),
-    title: toStr(raw.title) || "提案 #" + toStr(raw.id),
-    description: toStr(raw.description),
-    proposer: toStr(raw.proposer),
-    state: (raw.state || "Pending") as Proposal["state"],
-    createdAt: toStr(raw.createdAt, new Date().toISOString()),
-    snapshotBlock: toNum(raw.snapshotBlock),
-    deadlineBlock: toNum(raw.deadlineBlock),
-    forVotes: toStr(raw.forVotes, "0"),
-    againstVotes: toStr(raw.againstVotes, "0"),
-    abstainVotes: toStr(raw.abstainVotes, "0"),
-    quorum: toStr(raw.quorum, "0"),
-    targets: Array.isArray(raw.targets) ? raw.targets.map(String) : [],
-    values: Array.isArray(raw.values) ? raw.values.map(String) : [],
-    calldatas: Array.isArray(raw.calldatas) ? raw.calldatas.map(String) : [],
-    descriptionHash: toStr(raw.descriptionHash),
-    dispute: raw.dispute
-      ? { taskId: toNum(raw.dispute.chainTaskId ?? raw.dispute.taskId), workerBps: toNum(raw.dispute.workerBps) }
-      : null,
-    votes: Array.isArray(raw.votes) ? raw.votes : [],
-  };
 }
 
 export interface TaskFilter {
@@ -237,7 +157,10 @@ function computeDemoStats() {
     if (t.chainStatus === "Cancelled" || t.chainStatus === "Expired") refunded += bounty;
     if (t.chainStatus === "Resolved") {
       completed += 1;
-      const workerBps = d.proposals.find((p) => p.dispute?.taskId === t.id && p.state === "Executed")?.dispute?.workerBps ?? 6000;
+      const workerBps =
+        d.proposals.find(
+          (p) => t.chainTaskId != null && p.dispute?.taskId === t.chainTaskId && p.state === "Executed"
+        )?.dispute?.workerBps ?? 6000;
       const workerPart = (bounty * BigInt(workerBps)) / 10000n;
       paid += workerPart;
       refunded += bounty - workerPart;
@@ -305,22 +228,26 @@ async function demoAction<T extends TxOutcome>(
   return res;
 }
 
-async function liveAction(
+function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+async function liveAction<T extends { txHash: string; blockNumber?: number | null }>(
   title: string,
   subtitle: string,
   steps: DemoActionStep[],
-  run: (ctrl: LiveTxController) => Promise<{ txHash: string; blockNumber?: number | null }>
-): Promise<{ ok: boolean; error?: string }> {
+  run: (ctrl: LiveTxController) => Promise<T>
+): Promise<{ ok: boolean; error?: string; result?: T }> {
   const tx = txStore();
   tx.start({ title, subtitle, steps, confirmations: app().sync.confirmationsRequired || 3 });
   const ctrl = tx.liveController();
   try {
     const res = await run(ctrl);
     tx.succeed(res.txHash, res.blockNumber ?? null);
-    toast().success(title + "成功", "交易已上链并等待后端索引");
-    return { ok: true };
+    toast().success(title + "成功", "交易已确认，链上状态已更新");
+    return { ok: true, result: res };
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
+    const msg = errorMessage(e);
     tx.fail(msg);
     toast().error(title + "失败", msg);
     return { ok: false, error: msg };
@@ -333,24 +260,8 @@ function requireAddress(): string {
   return address;
 }
 
-async function registerAndWait(taskId: number, action: string, txHash: string, snapshotId?: string) {
-  await api.registerTaskTransaction(taskId, { action, txHash, snapshotId }).catch(() => null);
-  for (let i = 0; i < 30; i += 1) {
-    let res: Awaited<ReturnType<typeof api.getTaskTransaction>> | null = null;
-    try {
-      res = await api.getTaskTransaction(taskId, txHash);
-    } catch {
-      res = null;
-    }
-    if (res) {
-      if (res.status === "FAILED" || res.status === "REORGED") {
-        throw new Error(res.failureReason || "交易核验未通过：" + res.status);
-      }
-      if (res.status !== "PENDING") return res;
-    }
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  return null;
+async function registerAndWait(taskId: string, action: string, txHash: string, snapshotId?: string) {
+  return registerAndWaitForTask(taskId, action, txHash, snapshotId, api);
 }
 
 export const repository = {
@@ -439,9 +350,9 @@ export const repository = {
     return { items, total: toNum(res.total, items.length), page: toNum(res.page, 1), pageSize: toNum(res.pageSize, filter.pageSize || 6) };
   },
 
-  async getTaskById(id: number): Promise<Task> {
+  async getTaskById(id: string): Promise<Task> {
     if (app().mode === "demo") {
-      const task = demo().taskById(id);
+      const task = demo().taskById(String(id));
       if (!task) throw new Error("任务不存在");
       return clone(task);
     }
@@ -695,17 +606,17 @@ export const repository = {
     return list;
   },
 
-  async getProposalById(id: number): Promise<{ proposal: Proposal; task: Task | null }> {
+  async getProposalById(id: string): Promise<{ proposal: Proposal; task: Task | null }> {
     if (app().mode === "demo") {
-      const p = demo().proposalById(id);
+      const p = demo().proposalById(String(id));
       if (!p) throw new Error("提案不存在");
-      const task = p.dispute ? demo().taskById(p.dispute.taskId) || null : null;
+      const task = p.dispute ? demo().taskByChainId(p.dispute.taskId) || null : null;
       return { proposal: clone(p), task: task ? clone(task) : null };
     }
-    const raw = await api.getDaoProposal(id);
+    const raw = await api.getDaoProposal(String(id));
     const proposal = normalizeProposal(raw as Record<string, any>);
     if (!proposal.votes.length) {
-      const votes = await api.getDaoProposalVotes(id).catch(() => ({ items: [] }));
+      const votes = await api.getDaoProposalVotes(String(id)).catch(() => ({ items: [] }));
       proposal.votes = (votes.items || []) as unknown as Proposal["votes"];
     }
     let task: Task | null = null;
@@ -715,7 +626,7 @@ export const repository = {
       if (match) {
         const anyTask = match as Record<string, any>;
         if (anyTask.offchainTaskId) {
-          task = await repository.getTaskById(Number(anyTask.offchainTaskId)).catch(() => normalizeTask(anyTask));
+          task = await repository.getTaskById(String(anyTask.offchainTaskId)).catch(() => normalizeTask(anyTask));
         } else {
           task = normalizeTask(anyTask);
         }
@@ -794,7 +705,7 @@ export const repository = {
   },
 
   // ---------- 任务操作 ----------
-  async claimTask(taskId: number) {
+  async claimTask(taskId: string) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("领取任务", "任务 #" + taskId, [
@@ -817,7 +728,7 @@ export const repository = {
     });
   },
 
-  async submitWork(taskId: number, input: SubmissionInput) {
+  async submitWork(taskId: string, input: SubmissionInput) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("提交成果", "任务 #" + taskId, [
@@ -849,7 +760,7 @@ export const repository = {
     });
   },
 
-  async approveWork(taskId: number) {
+  async approveWork(taskId: string) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("验收通过", "任务 #" + taskId, [
@@ -872,7 +783,7 @@ export const repository = {
     });
   },
 
-  async claimAfterReview(taskId: number) {
+  async claimAfterReview(taskId: string) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("领取到期赏金", "任务 #" + taskId, [
@@ -895,7 +806,7 @@ export const repository = {
     });
   },
 
-  async cancelTask(taskId: number) {
+  async cancelTask(taskId: string) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("取消任务", "任务 #" + taskId, [
@@ -918,7 +829,7 @@ export const repository = {
     });
   },
 
-  async refundExpired(taskId: number) {
+  async refundExpired(taskId: string) {
     requireAddress();
     if (app().mode === "demo") {
       return demoAction("触发过期退款", "任务 #" + taskId, [
@@ -941,7 +852,7 @@ export const repository = {
     });
   },
 
-  async openDispute(taskId: number, input: DisputeInput) {
+  async openDispute(taskId: string, input: DisputeInput) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("发起争议", "任务 #" + taskId, [
@@ -973,7 +884,7 @@ export const repository = {
     });
   },
 
-  async saveDraft(input: TaskDraftInput, existingId?: number): Promise<Task> {
+  async saveDraft(input: TaskDraftInput, existingId?: string): Promise<Task> {
     const address = requireAddress();
     if (app().mode === "demo") {
       const task = demo().saveDraft(address, input, existingId);
@@ -997,7 +908,7 @@ export const repository = {
     return normalizeTask((await api.createTask(payload)) as Record<string, any>);
   },
 
-  async publishTask(input: TaskDraftInput, existingId?: number) {
+  async publishTask(input: TaskDraftInput, existingId?: string) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("发布任务", "托管赏金并写入 BountyEscrow", [
@@ -1178,7 +1089,7 @@ export const repository = {
     });
   },
 
-  async vote(proposalId: number, support: VoteSupport) {
+  async vote(proposalId: string, support: VoteSupport) {
     const address = requireAddress();
     if (app().mode === "demo") {
       return demoAction("提案投票", "提案 #" + proposalId, [
@@ -1243,7 +1154,7 @@ export const repository = {
           ? await proposeDisputeOnChain(input.taskId, input.workerBps || 6000, input.description)
           : await proposeDisputeOnChain(0, 0, input.description);
       ctrl.setStep(1);
-      return { txHash: res.txHash, blockNumber: res.blockNumber };
+      return { txHash: res.txHash, blockNumber: res.blockNumber, proposalId: res.proposalId };
     });
   },
 

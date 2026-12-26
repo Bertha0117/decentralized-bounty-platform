@@ -63,7 +63,7 @@ export interface TaskEvent {
 
 export interface Submission {
   id: string;
-  taskId: number;
+  taskId: string;
   author: string;
   description: string;
   repositoryUrl?: string;
@@ -76,7 +76,7 @@ export interface Submission {
 
 export interface Dispute {
   id: string;
-  taskId: number;
+  taskId: string;
   author: string;
   reason: string;
   fileNames: string[];
@@ -87,9 +87,9 @@ export interface Dispute {
 }
 
 export interface Task {
-  id: number;
+  id: string;
   /** 后端 /chain/tasks 返回的链下任务 ID；没有链下记录时为 null */
-  offchainTaskId?: number | null;
+  offchainTaskId?: string | null;
   chainTaskId: number | null;
   metadataId: string;
   title: string;
@@ -151,7 +151,8 @@ export interface VoteRecord {
 }
 
 export interface Proposal {
-  id: number;
+  /** Governor 提案 ID（uint256 十进制字符串，避免大整数精度丢失） */
+  id: string;
   title: string;
   description: string;
   proposer: string;
@@ -175,6 +176,7 @@ export interface ProposalInput {
   kind: "dispute" | "general";
   title: string;
   description: string;
+  /** BountyEscrow 中的链上任务 ID */
   taskId?: number;
   workerBps?: number;
 }
@@ -299,7 +301,7 @@ export interface ChainEvent {
   actor: string;
   recipient: string;
   chainTaskId: number | null;
-  proposalId: number | null;
+  proposalId: string | null;
   data: Record<string, string | number | null>;
 }
 

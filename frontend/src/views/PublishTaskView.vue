@@ -31,10 +31,10 @@ const toast = useToastStore();
 
 const step = ref<1 | 2 | 3>(1);
 const submitting = ref(false);
-const editingId = ref<number | null>(null);
+const editingId = ref<string | null>(null);
 const drafts = ref<Task[]>([]);
 const resultTask = ref<Task | null>(null);
-const resultTx = ref<{ txHash: string; blockNumber: number; taskId?: number } | null>(null);
+const resultTx = ref<{ txHash: string; blockNumber: number; taskId?: string } | null>(null);
 const error = ref("");
 
 const form = reactive({
@@ -175,7 +175,7 @@ async function publish() {
   try {
     const res = await repository.publishTask(toInput(), editingId.value ?? undefined);
     if (res.ok) {
-      const outcome = res.result as { taskId?: number; txHash: string; blockNumber: number } | undefined;
+      const outcome = res.result as { taskId?: string; txHash: string; blockNumber: number } | undefined;
       resultTx.value = outcome ? { txHash: outcome.txHash, blockNumber: outcome.blockNumber, taskId: outcome.taskId } : null;
       if (outcome?.taskId) {
         resultTask.value = await repository.getTaskById(outcome.taskId).catch(() => null);
@@ -204,7 +204,7 @@ watch(
   async (id) => {
     if (id) {
       try {
-        const task = await repository.getTaskById(Number(id));
+        const task = await repository.getTaskById(String(id));
         fillForm(task);
       } catch {
         toast.error("无法读取草稿", "草稿 #" + id + " 不存在或无权访问");
@@ -216,7 +216,7 @@ watch(
 onMounted(async () => {
   await loadDrafts();
   if (route.query.draft) {
-    const id = Number(route.query.draft);
+    const id = String(route.query.draft);
     const found = drafts.value.find((t) => t.id === id);
     if (found) await continueDraft(found);
   }

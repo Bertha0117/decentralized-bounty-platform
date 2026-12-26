@@ -37,7 +37,7 @@ const wallet = useWalletStore();
 const app = useAppStore();
 const toast = useToastStore();
 
-const taskId = computed(() => Number(route.params.id));
+const taskId = computed(() => String(route.params.id || ""));
 const loading = ref(true);
 const error = ref("");
 const task = ref<Task | null>(null);
@@ -116,7 +116,10 @@ const disputeCheck = computed(() => (task.value ? canOpenDispute(task.value, wal
 
 const linkedProposal = computed(() => {
   if (!task.value) return null;
-  const matches = proposals.value.filter((p) => p.dispute?.taskId === task.value!.id);
+  const chainTaskId = task.value.chainTaskId;
+  const matches = proposals.value.filter(
+    (p) => chainTaskId != null && p.dispute?.taskId === chainTaskId
+  );
   return (
     matches.find((p) => p.state === "Active" || p.state === "Pending" || p.state === "Succeeded") ||
     matches.find((p) => p.state === "Executed") ||
@@ -196,7 +199,7 @@ async function onDispute(input: DisputeInput) {
   activeTab.value = "disputes";
   await load();
   if (res.ok) {
-    const outcome = res.result as { proposalId?: number } | undefined;
+    const outcome = res.result as { proposalId?: string } | undefined;
     if (outcome?.proposalId) {
       toast.info("已生成 DAO 仲裁提案", "提案 #" + outcome.proposalId + " 已进入投票阶段");
     }
@@ -205,10 +208,18 @@ async function onDispute(input: DisputeInput) {
 
 async function onCreateProposal(input: ProposalInput) {
   if (!task.value) return;
+  if (task.value.chainTaskId == null) {
+    toast.warning("无法发起仲裁提案", "任务尚未发布到链上");
+    return;
+  }
   proposalOpen.value = false;
-  const res = await repository.createProposal({ ...input, kind: "dispute", taskId: task.value.id });
+  const res = await repository.createProposal({
+    ...input,
+    kind: "dispute",
+    taskId: task.value.chainTaskId,
+  });
   if (res.ok) {
-    const outcome = res.result as { proposalId?: number } | undefined;
+    const outcome = res.result as { proposalId?: string } | undefined;
     if (outcome?.proposalId) await router.push("/dao/" + outcome.proposalId);
     else await load();
   }
@@ -670,7 +681,12 @@ async function copyText(text: string, label: string) {
 
       <SubmissionModal v-model="submissionOpen" :task="task" @submit="onSubmit" />
       <DisputeModal v-model="disputeOpen" :task="task" @submit="onDispute" />
-      <ProposalFormModal v-model="proposalOpen" :disputed-tasks="[task]" :preset-task-id="task.id" @submit="onCreateProposal" />
+      <ProposalFormModal
+        v-model="proposalOpen"
+        :disputed-tasks="task.chainTaskId == null ? [] : [task]"
+        :preset-task-id="task.chainTaskId"
+        @submit="onCreateProposal"
+      />
 
       <UiModal v-model="confirmState.open" size="sm" :title="confirmState.title" :close-on-backdrop="!confirming">
         <p class="confirm-text">{{ confirmState.message }}</p>

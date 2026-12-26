@@ -17,7 +17,8 @@ const title = ref("");
 const description = ref("");
 const error = ref("");
 
-const selectedTask = computed(() => props.disputedTasks.find((t) => t.id === taskId.value) || null);
+const availableTasks = computed(() => props.disputedTasks.filter((t) => t.chainTaskId != null));
+const selectedTask = computed(() => availableTasks.value.find((t) => t.chainTaskId === taskId.value) || null);
 const workerPercent = computed(() => Math.round(workerBps.value / 100));
 const publisherPercent = computed(() => 100 - workerPercent.value);
 
@@ -26,8 +27,8 @@ watch(
   (open) => {
     if (open) {
       error.value = "";
-      kind.value = props.disputedTasks.length ? "dispute" : "general";
-      taskId.value = props.presetTaskId || props.disputedTasks[0]?.id || null;
+      kind.value = availableTasks.value.length ? "dispute" : "general";
+      taskId.value = props.presetTaskId ?? availableTasks.value[0]?.chainTaskId ?? null;
       workerBps.value = 6000;
       if (selectedTask.value) {
         title.value = "争议仲裁：" + selectedTask.value.title;
@@ -40,14 +41,14 @@ watch(
 );
 
 watch(taskId, (id) => {
-  const task = props.disputedTasks.find((t) => t.id === id);
+  const task = availableTasks.value.find((t) => t.chainTaskId === id);
   if (task && kind.value === "dispute") {
     if (!title.value || title.value.startsWith("争议仲裁：")) {
       title.value = "争议仲裁：" + task.title;
     }
     if (!description.value) {
       description.value =
-        "任务 #" + task.id + " 的成果存在争议：" + (task.disputes[0]?.reason || "请补充争议事实与依据。") + " 请投票决定赏金分配比例。";
+        "任务 #" + (task.chainTaskId ?? task.id) + " 的成果存在争议：" + (task.disputes[0]?.reason || "请补充争议事实与依据。") + " 请投票决定赏金分配比例。";
     }
   }
 });
@@ -107,14 +108,14 @@ function submit() {
       </div>
 
       <template v-if="kind === 'dispute'">
-        <div v-if="!disputedTasks.length" class="empty-inline">
+        <div v-if="!availableTasks.length" class="empty-inline">
           <AppIcon name="info" :size="16" />
           <span>当前没有处于“争议中”且缺少仲裁提案的任务。可先在任务详情页发起争议。</span>
         </div>
         <div v-else class="field">
           <label class="label" for="prop-task">选择争议任务</label>
           <select id="prop-task" v-model.number="taskId" class="select">
-            <option v-for="t in disputedTasks" :key="t.id" :value="t.id">#{{ t.id }} · {{ t.title }}</option>
+            <option v-for="t in availableTasks" :key="t.id" :value="t.chainTaskId">链上 #{{ t.chainTaskId }} · {{ t.title }}</option>
           </select>
         </div>
 

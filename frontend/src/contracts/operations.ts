@@ -141,19 +141,20 @@ export async function delegateOnChain(delegatee: string): Promise<ChainTxResult>
   return { txHash: hash, blockNumber: receipt?.blockNumber ?? null };
 }
 
-export async function castVoteOnChain(proposalId: number, support: "for" | "against" | "abstain", reason = ""): Promise<ChainTxResult> {
+export async function castVoteOnChain(proposalId: string, support: "for" | "against" | "abstain", reason = ""): Promise<ChainTxResult> {
   const c = getContracts(await getBrowserSigner());
   const supportCode = support === "against" ? 0 : support === "for" ? 1 : 2;
-  const tx = reason ? await c.governor.castVoteWithReason(proposalId, supportCode, reason) : await c.governor.castVote(proposalId, supportCode);
+  const id = BigInt(proposalId);
+  const tx = reason ? await c.governor.castVoteWithReason(id, supportCode, reason) : await c.governor.castVote(id, supportCode);
   const { hash, receipt } = await waitTx(tx);
   return { txHash: hash, blockNumber: receipt?.blockNumber ?? null };
 }
 
-export async function proposeDisputeOnChain(taskId: number, workerBps: number, description: string): Promise<ChainTxResult & { proposalId?: number | null }> {
+export async function proposeDisputeOnChain(taskId: number, workerBps: number, description: string): Promise<ChainTxResult & { proposalId?: string | null }> {
   const c = getContracts(await getBrowserSigner());
   const tx = await c.governor.proposeDisputeResolution(CONTRACTS.BountyEscrow, taskId, workerBps, description);
   const receipt = await tx.wait();
-  let proposalId: number | null = null;
+  let proposalId: string | null = null;
   if (receipt) {
     for (const log of receipt.logs) {
       try {
@@ -161,7 +162,7 @@ export async function proposeDisputeOnChain(taskId: number, workerBps: number, d
         if (parsed && (parsed.name === "ProposalCreated" || parsed.name === "ProposalCreatedExtended")) {
           const raw = parsed.args?.proposalId ?? parsed.args?.[0];
           if (raw !== undefined) {
-            proposalId = Number(raw);
+            proposalId = String(raw);
             break;
           }
         }
@@ -178,11 +179,11 @@ export async function proposeGeneralOnChain(
   values: bigint[],
   calldatas: string[],
   description: string
-): Promise<ChainTxResult & { proposalId?: number | null }> {
+): Promise<ChainTxResult & { proposalId?: string | null }> {
   const c = getContracts(await getBrowserSigner());
   const tx = await c.governor.propose(targets, values, calldatas, description);
   const receipt = await tx.wait();
-  let proposalId: number | null = null;
+  let proposalId: string | null = null;
   if (receipt) {
     for (const log of receipt.logs) {
       try {
@@ -190,7 +191,7 @@ export async function proposeGeneralOnChain(
         if (parsed && parsed.name === "ProposalCreated") {
           const raw = parsed.args?.proposalId ?? parsed.args?.[0];
           if (raw !== undefined) {
-            proposalId = Number(raw);
+            proposalId = String(raw);
             break;
           }
         }

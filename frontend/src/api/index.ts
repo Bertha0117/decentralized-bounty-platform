@@ -53,6 +53,18 @@ export interface TaskQuery {
   recordStatus?: "DRAFT" | "PUBLISHED";
 }
 
+export interface TaskTransactionResult {
+  id: string;
+  taskId: string;
+  action: string;
+  txHash: string;
+  status: string;
+  blockNumber: number | null;
+  confirmations: number;
+  failureReason?: string | null;
+  createdAt: string;
+}
+
 export interface AmmPoolResult {
   pairAddress: string;
   token0: string;
@@ -142,9 +154,9 @@ export const createDispute = (taskId: number | string, payload: { reason: string
   api.post<Record<string, unknown>>("/tasks/" + taskId + "/disputes", payload);
 export const getDisputes = (taskId: number | string) => api.get<Record<string, unknown>[]>("/tasks/" + taskId + "/disputes");
 export const registerTaskTransaction = (taskId: number | string, payload: { action: string; txHash: string; snapshotId?: string }) =>
-  api.post<Record<string, unknown>>("/tasks/" + taskId + "/transactions", payload);
+  api.post<TaskTransactionResult>("/tasks/" + taskId + "/transactions", payload);
 export const getTaskTransaction = (taskId: number | string, txHash: string) =>
-  api.get<{ id: number; taskId: number; action: string; txHash: string; status: string; blockNumber: number | null; confirmations: number; failureReason?: string | null; createdAt: string }>("/tasks/" + taskId + "/transactions/" + txHash);
+  api.get<TaskTransactionResult>("/tasks/" + taskId + "/transactions/" + txHash);
 
 // 链上数据与交易
 export const getChainEvents = (query: Record<string, unknown> = {}) => api.get<PageResult<ChainEvent>>("/chain/events", query);

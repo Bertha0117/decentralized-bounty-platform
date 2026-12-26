@@ -98,9 +98,9 @@ function eventText(e: ChainEvent): string {
 
 const lastSuccess = computed(() => (sync.value.lastSuccessAt ? formatDateTime(sync.value.lastSuccessAt) : "—"));
 
-function taskLinkId(t: Task): number | null {
+function taskLinkId(t: Task): string | null {
   const id = t.offchainTaskId ?? (app.isDemo ? t.id : null);
-  return id && id > 0 ? id : null;
+  return id && id !== "0" ? id : null;
 }
 </script>
 
