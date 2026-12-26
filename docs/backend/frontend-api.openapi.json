@@ -1,0 +1,6028 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "去中心化赏金平台完整后端",
+    "version": "0.4.0",
+    "description": "完整后端37个HTTP操作，成员4实现全部后端，成员5负责三端联调。索引结果附带sync，金额及uint256使用最小单位十进制字符串。"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080/api",
+      "description": "建议的本地后端地址，服务尚未实现"
+    }
+  ],
+  "tags": [
+    {
+      "name": "成员4"
+    },
+    {
+      "name": "后端已实现交易核验、事件索引和重组恢复，成员5负责三端联调。"
+    }
+  ],
+  "paths": {
+    "/config/network": {
+      "get": {
+        "operationId": "获取当前部署配置",
+        "summary": "获取当前部署配置",
+        "description": "返回配置的部署清单及代币精度。不对每次请求探测RPC可用性。默认使用资源内附带的Sepolia清单，RPC故障将在需要链上状态的接口返回503。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Network"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/auth/challenge": {
+      "post": {
+        "operationId": "申请钱包登录消息",
+        "summary": "申请钱包登录消息",
+        "description": "五分钟有效的一次性SIWE消息，domain和uri从服务端允许的前端来源配置生成，链ID须在允许列表内。本版仅支持MetaMask普通EOA。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Challenge"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "钱包签名登录",
+        "summary": "钱包签名登录",
+        "description": "验证保存的原始消息、签名、地址、domain、URI、chainId和有效期，原子消费challenge后签发JWT。首次登录创建用户。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Login"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/profile": {
+      "get": {
+        "operationId": "获取我的资料",
+        "summary": "获取我的资料",
+        "description": "",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Profile"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      },
+      "patch": {
+        "operationId": "修改我的资料",
+        "summary": "修改我的资料",
+        "description": "仅允许修改本人资料，avatarFileId须为本人上传的图片。至少提供一个字段。walletAddress从JWT取得。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Profile"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files": {
+      "post": {
+        "operationId": "上传文件",
+        "summary": "上传文件",
+        "description": "最多10MiB，允许PNG、JPEG、PDF、TXT、ZIP并校验文件内容。私有文件只对上传者和已关联任务的参与方开放，已确认任务附件按任务可见性开放。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/File"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{fileId}/content": {
+      "get": {
+        "operationId": "读取有权限的文件",
+        "summary": "读取有权限的文件",
+        "description": "后端校验文件所有权及关联任务可见性。未确认成果和争议证据仅上传者及任务双方可读。响应包含Content-Disposition，保持下载文件名。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/tasks": {
+      "post": {
+        "operationId": "创建任务草稿",
+        "summary": "创建任务草稿",
+        "description": "JWT用户为publisher，后端生成唯一非零metadataId。验证当前部署、截止时间、正赏金和附件归属。只写MySQL，尚未锁定赏金。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Task"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskWrite"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "分页查询任务",
+        "summary": "分页查询任务",
+        "description": "PUBLIC默认仅展示当前networkKey下已确认发布且有元数据的任务。MINE要求JWT，只返回我发布或领取的任务并包含本人草稿，默认createdAt倒序、id倒序。旧部署记录不混入当前列表。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TaskPage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "",
+              "enum": [
+                "DEVELOPMENT",
+                "DESIGN",
+                "WRITING",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "chainStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "",
+              "enum": [
+                "Open",
+                "Claimed",
+                "Submitted",
+                "Disputed",
+                "Completed",
+                "Cancelled",
+                "Expired",
+                "Resolved"
+              ]
+            }
+          },
+          {
+            "name": "publisher",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "",
+              "enum": [
+                "PUBLIC",
+                "MINE"
+              ],
+              "default": "PUBLIC"
+            }
+          },
+          {
+            "name": "recordStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "",
+              "enum": [
+                "DRAFT",
+                "PUBLISHED"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/tasks/{taskId}": {
+      "get": {
+        "operationId": "获取任务详情",
+        "summary": "获取任务详情",
+        "description": "已发布任务公开，草稿仅本人可读。请求时尝试按确认区块从链上刷新，RPC不可用时返回最后快照并保留lastSyncedBlock。该接口不核验具体交易收据。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Task"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "更新本人任务草稿",
+        "summary": "更新本人任务草稿",
+        "description": "完整替换可编辑字段，version必须匹配。network和metadataId不变。仅无待确认交易且从未确认发布的本人DRAFT可编辑，提交链上交易前锁定版本。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Task"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{taskId}/submissions": {
+      "post": {
+        "operationId": "保存不可变成果快照",
+        "summary": "保存不可变成果快照",
+        "description": "仅已确认领取者，在Claimed且截止前创建。生成resultHash供钱包submitWork使用。旧快照保留，只会确认与链上摘要匹配的一份。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Submission"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionWrite"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "读取任务成果快照",
+        "summary": "读取任务成果快照",
+        "description": "任务双方可读，先刷新链上身份，RPC不可用返回503。内容和摘要不可变，confirmationStatus按可信链上摘要刷新。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Submission"
+                      }
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ]
+      }
+    },
+    "/tasks/{taskId}/disputes": {
+      "post": {
+        "operationId": "保存不可变争议证据快照",
+        "summary": "保存不可变争议证据快照",
+        "description": "仅任务双方，在Submitted且审核未结束时创建。生成evidenceHash供钱包openDispute使用，尚未冻结资金。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Evidence"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceWrite"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "读取任务争议证据快照",
+        "summary": "读取任务争议证据快照",
+        "description": "任务双方可读，先刷新链上身份，RPC不可用返回503。面向DAO投票人的公开证据接口留待团队约定。",
+        "tags": [
+          "成员4"
+        ],
+        "x-owner": "成员4",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Evidence"
+                      }
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ]
+      }
+    },
+    "/tasks/{taskId}/transactions": {
+      "post": {
+        "operationId": "登记任务交易等待核验",
+        "summary": "登记任务交易等待核验",
+        "description": "后端已实现交易核验、事件索引和重组恢复，成员5负责三端联调。",
+        "tags": [
+          "后端已实现交易核验、事件索引和重组恢复，成员5负责三端联调。"
+        ],
+        "x-owner": "后端已实现交易核验、事件索引和重组恢复，成员5负责三端联调。",
+        "x-implementation-status": "implemented-registration-only-awaiting-member5-verifier",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Transaction"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{taskId}/transactions/{txHash}": {
+      "get": {
+        "operationId": "查询任务交易确认进度",
+        "summary": "查询任务交易确认进度",
+        "description": "后端已实现交易核验、事件索引和重组恢复，成员5负责三端联调。",
+        "tags": [
+          "后端已实现交易核验、事件索引和重组恢复，成员5负责三端联调。"
+        ],
+        "x-owner": "后端已实现交易核验、事件索引和重组恢复，成员5负责三端联调。",
+        "x-implementation-status": "implemented-registration-only-awaiting-member5-verifier",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "",
+                      "enum": [
+                        "OK"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": ""
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Transaction"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": ""
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或签名错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或版本冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "文件类型不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "链上服务或部署配置不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "txHash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "32字节十六进制值，非零校验由服务端补充",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          },
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "description": "链下任务ID，对应Task.id"
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "获取服务状态",
+        "summary": "获取服务状态",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "进程运行，transactionVerification=IMPLEMENTED，不代表RPC健康。"
+          }
+        }
+      }
+    },
+    "/chain/sync-status": {
+      "get": {
+        "operationId": "getChainSyncStatus",
+        "summary": "ChainSyncStatus",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Sync"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/chain/events": {
+      "get": {
+        "operationId": "getChainEvents",
+        "summary": "ChainEvents",
+        "security": [],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "walletAddress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "txHash",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chainTaskId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proposalId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChainEventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/chain/tasks": {
+      "get": {
+        "operationId": "getChainTasks",
+        "summary": "ChainTasks",
+        "security": [],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "publisher",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChainTaskPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/transactions": {
+      "get": {
+        "operationId": "getMyIndexedTransactions",
+        "summary": "MyIndexedTransactions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IndexedTransactionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/transactions/registrations": {
+      "get": {
+        "operationId": "getMyRegistrations",
+        "summary": "MyRegistrations",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "FAILED",
+                "REORGED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RegisteredTransactionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/amm/history": {
+      "get": {
+        "operationId": "getAMMHistory",
+        "summary": "AMMHistory",
+        "security": [],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "walletAddress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "txHash",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chainTaskId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proposalId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChainEventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/amm/pairs": {
+      "get": {
+        "operationId": "getPairs",
+        "summary": "Pairs",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/amm/pool": {
+      "get": {
+        "operationId": "getPool",
+        "summary": "Pool",
+        "security": [],
+        "parameters": [
+          {
+            "name": "pairAddress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pool"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/amm/quote": {
+      "get": {
+        "operationId": "getQuote",
+        "summary": "Quote",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tokenIn",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tokenOut",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "amountIn",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slippageBps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Quote"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/staking/history": {
+      "get": {
+        "operationId": "getMyStakingHistory",
+        "summary": "MyStakingHistory",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "txHash",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chainTaskId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proposalId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChainEventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/staking/summary": {
+      "get": {
+        "operationId": "getMyStakingSummary",
+        "summary": "MyStakingSummary",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Staking"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/user/assets": {
+      "get": {
+        "operationId": "getMyAssets",
+        "summary": "MyAssets",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Assets"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/dao/proposals": {
+      "get": {
+        "operationId": "getProposals",
+        "summary": "Proposals",
+        "security": [],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "proposer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProposalPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/dao/proposals/{id}": {
+      "get": {
+        "operationId": "getProposal",
+        "summary": "Proposal",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "链上proposalId，不是数据库taskId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProposalDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/dao/proposals/{id}/votes": {
+      "get": {
+        "operationId": "getProposalVotes",
+        "summary": "ProposalVotes",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "链上proposalId，不是数据库taskId"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "walletAddress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "txHash",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chainTaskId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proposalId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChainEventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/dao/voting-power": {
+      "get": {
+        "operationId": "getMyVotingPower",
+        "summary": "MyVotingPower",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VotingPower"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/statistics/overview": {
+      "get": {
+        "operationId": "getStatisticsOverview",
+        "summary": "StatisticsOverview",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Statistics"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/statistics/me": {
+      "get": {
+        "operationId": "getMyStatistics",
+        "summary": "MyStatistics",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Statistics"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        }
+      }
+    },
+    "/statistics/activity": {
+      "get": {
+        "operationId": "getDailyActivity",
+        "summary": "DailyActivity",
+        "security": [],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PUBLIC",
+                "MINE"
+              ],
+              "default": "PUBLIC"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功，data为实际业务响应。分页/统计中的sync表示覆盖范围。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Activity"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误"
+          },
+          "401": {
+            "description": "需要登录"
+          },
+          "404": {
+            "description": "当前同步范围没有记录"
+          },
+          "503": {
+            "description": "链RPC不可用"
+          }
+        },
+        "description": "scope=MINE需要Bearer JWT，PUBLIC允许匿名访问。UTC每天补零，收入为mUSDC最小单位。"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "稳定业务错误码"
+          },
+          "message": {
+            "type": "string",
+            "description": "可读错误信息"
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "requestId": {
+            "type": "string",
+            "description": "排查请求用的标识"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "walletAddress": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "",
+            "maxLength": 32
+          },
+          "avatarFileId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1,
+            "nullable": true
+          },
+          "bio": {
+            "type": "string",
+            "description": "",
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "walletAddress",
+          "nickname",
+          "avatarFileId",
+          "bio",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileUpdate": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "avatarFileId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1,
+            "nullable": true
+          },
+          "bio": {
+            "type": "string",
+            "description": "",
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "ChallengeRequest": {
+        "type": "object",
+        "properties": {
+          "walletAddress": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "chainId": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "example": "11155111"
+          }
+        },
+        "required": [
+          "walletAddress",
+          "chainId"
+        ],
+        "additionalProperties": false
+      },
+      "Challenge": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "description": "后端生成的完整SIWE消息，必须原样签名"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "challengeId",
+          "message",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "signature": {
+            "type": "string",
+            "description": "EOA personal_sign签名",
+            "pattern": "^0x[0-9a-fA-F]{130}$"
+          }
+        },
+        "required": [
+          "challengeId",
+          "signature"
+        ],
+        "additionalProperties": false
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": ""
+          },
+          "tokenType": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "秒",
+            "example": 7200
+          },
+          "user": {
+            "$ref": "#/components/schemas/Profile"
+          }
+        },
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn",
+          "user"
+        ],
+        "additionalProperties": false
+      },
+      "ContractConfig": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "MockUSDC",
+              "BountyToken",
+              "BountyEscrow",
+              "BountyGovernor",
+              "AMMFactory",
+              "AMMPair",
+              "AMMRouter",
+              "Staking",
+              "WETH"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ],
+        "additionalProperties": false
+      },
+      "Network": {
+        "type": "object",
+        "properties": {
+          "networkKey": {
+            "type": "string",
+            "description": "区分同一chainId下重置后的本地部署"
+          },
+          "chainId": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "networkName": {
+            "type": "string",
+            "description": ""
+          },
+          "deploymentBlock": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "confirmationsRequired": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1
+          },
+          "contracts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractConfig"
+            }
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+                  "pattern": "^0x[0-9a-fA-F]{40}$"
+                },
+                "symbol": {
+                  "type": "string",
+                  "description": ""
+                },
+                "decimals": {
+                  "type": "integer",
+                  "description": "",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              },
+              "required": [
+                "address",
+                "symbol",
+                "decimals"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "networkKey",
+          "chainId",
+          "networkName",
+          "deploymentBlock",
+          "confirmationsRequired",
+          "contracts",
+          "tokens"
+        ],
+        "additionalProperties": false
+      },
+      "File": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "originalName": {
+            "type": "string",
+            "description": ""
+          },
+          "contentType": {
+            "type": "string",
+            "description": ""
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "originalName",
+          "contentType",
+          "sizeBytes",
+          "sha256",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "TaskWrite": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "example": "11155111"
+          },
+          "escrowAddress": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "example": "0x82Db6a88ccC5AA61Bb8fC2C17954cd23b4226c7e"
+          },
+          "title": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "category": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "DEVELOPMENT",
+              "DESIGN",
+              "WRITING",
+              "OTHER"
+            ]
+          },
+          "bountyAmount": {
+            "type": "string",
+            "description": "mUSDC最小单位，必须大于0。100 mUSDC传100000000",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "deadline": {
+            "type": "integer",
+            "description": "Unix秒，禁止传毫秒",
+            "format": "int64",
+            "minimum": 0
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "chainId",
+          "escrowAddress",
+          "title",
+          "description",
+          "category",
+          "bountyAmount",
+          "deadline",
+          "acceptanceCriteria",
+          "attachmentIds"
+        ],
+        "additionalProperties": false
+      },
+      "TaskUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "category": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "DEVELOPMENT",
+              "DESIGN",
+              "WRITING",
+              "OTHER"
+            ]
+          },
+          "bountyAmount": {
+            "type": "string",
+            "description": "mUSDC最小单位，必须大于0。100 mUSDC传100000000",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "deadline": {
+            "type": "integer",
+            "description": "Unix秒，禁止传毫秒",
+            "format": "int64",
+            "minimum": 0
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "maxItems": 10
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "category",
+          "bountyAmount",
+          "deadline",
+          "acceptanceCriteria",
+          "attachmentIds",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "networkKey": {
+            "type": "string",
+            "description": ""
+          },
+          "chainId": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "escrowAddress": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "chainTaskId": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          },
+          "metadataId": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "worker": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "category": {
+            "type": "string",
+            "description": ""
+          },
+          "bountyAmount": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "deadline": {
+            "type": "integer",
+            "description": "Unix秒，禁止传毫秒",
+            "format": "int64",
+            "minimum": 0
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "description": ""
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            }
+          },
+          "recordStatus": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          },
+          "chainStatus": {
+            "type": "string",
+            "description": "",
+            "nullable": true,
+            "enum": [
+              "Missing",
+              "Open",
+              "Claimed",
+              "Submitted",
+              "Disputed",
+              "Completed",
+              "Cancelled",
+              "Expired",
+              "Resolved",
+              null
+            ]
+          },
+          "syncStatus": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "UNSYNCED",
+              "PENDING",
+              "CONFIRMED",
+              "FAILED",
+              "REORGED"
+            ]
+          },
+          "reviewEndsAt": {
+            "type": "integer",
+            "description": "Unix秒，禁止传毫秒",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true
+          },
+          "resultHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "nullable": true
+          },
+          "evidenceHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1
+          },
+          "lastSyncedBlock": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "networkKey",
+          "chainId",
+          "escrowAddress",
+          "chainTaskId",
+          "metadataId",
+          "publisher",
+          "worker",
+          "title",
+          "description",
+          "category",
+          "bountyAmount",
+          "deadline",
+          "acceptanceCriteria",
+          "attachmentIds",
+          "recordStatus",
+          "chainStatus",
+          "syncStatus",
+          "reviewEndsAt",
+          "resultHash",
+          "evidenceHash",
+          "version",
+          "lastSyncedBlock",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "TaskPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "SubmissionWrite": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "repositoryUrl": {
+            "type": "string",
+            "description": "可选的成果链接，只保存，不由后端抓取",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "description",
+          "fileIds"
+        ],
+        "additionalProperties": false
+      },
+      "EvidenceWrite": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            },
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "reason",
+          "fileIds"
+        ],
+        "additionalProperties": false
+      },
+      "Submission": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "taskId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            }
+          },
+          "hashAlgorithm": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "SHA-256"
+            ]
+          },
+          "canonicalJson": {
+            "type": "string",
+            "description": "后端保存的原始规范JSON字符串，按UTF-8计算摘要"
+          },
+          "confirmationStatus": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "OFFCHAIN_ONLY",
+              "PENDING",
+              "CONFIRMED",
+              "FAILED",
+              "REORGED"
+            ]
+          },
+          "txHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "repositoryUrl": {
+            "type": "string",
+            "description": "",
+            "nullable": true
+          },
+          "resultHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "author",
+          "fileIds",
+          "hashAlgorithm",
+          "canonicalJson",
+          "confirmationStatus",
+          "txHash",
+          "createdAt",
+          "description",
+          "repositoryUrl",
+          "resultHash"
+        ],
+        "additionalProperties": false
+      },
+      "Evidence": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "taskId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "description": "以太坊地址，比较时忽略大小写，展示保留校验和格式",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "链下记录ID，前端按不透明字符串处理",
+              "minLength": 1
+            }
+          },
+          "hashAlgorithm": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "SHA-256"
+            ]
+          },
+          "canonicalJson": {
+            "type": "string",
+            "description": "后端保存的原始规范JSON字符串，按UTF-8计算摘要"
+          },
+          "confirmationStatus": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "OFFCHAIN_ONLY",
+              "PENDING",
+              "CONFIRMED",
+              "FAILED",
+              "REORGED"
+            ]
+          },
+          "txHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "description": ""
+          },
+          "evidenceHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "author",
+          "fileIds",
+          "hashAlgorithm",
+          "canonicalJson",
+          "confirmationStatus",
+          "txHash",
+          "createdAt",
+          "reason",
+          "evidenceHash"
+        ],
+        "additionalProperties": false
+      },
+      "TransactionWrite": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "CREATE",
+              "CLAIM",
+              "SUBMIT",
+              "APPROVE",
+              "CLAIM_AFTER_REVIEW",
+              "CANCEL",
+              "REFUND_EXPIRED",
+              "OPEN_DISPUTE"
+            ]
+          },
+          "txHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "snapshotId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "action",
+          "txHash"
+        ],
+        "additionalProperties": false
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "taskId": {
+            "type": "string",
+            "description": "链下记录ID，前端按不透明字符串处理",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "CREATE",
+              "CLAIM",
+              "SUBMIT",
+              "APPROVE",
+              "CLAIM_AFTER_REVIEW",
+              "CANCEL",
+              "REFUND_EXPIRED",
+              "OPEN_DISPUTE"
+            ]
+          },
+          "txHash": {
+            "type": "string",
+            "description": "32字节十六进制值，非零校验由服务端补充",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "status": {
+            "type": "string",
+            "description": "",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "FAILED",
+              "REORGED"
+            ]
+          },
+          "blockNumber": {
+            "type": "string",
+            "description": "非负整数十进制字符串，避免JavaScript精度丢失",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          },
+          "confirmations": {
+            "type": "integer",
+            "description": "",
+            "minimum": 0
+          },
+          "failureReason": {
+            "type": "string",
+            "description": "",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "action",
+          "txHash",
+          "status",
+          "blockNumber",
+          "confirmations",
+          "failureReason",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "Sync": {
+        "type": "object",
+        "properties": {
+          "networkKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "deploymentBlock": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextBlock": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastSyncedBlock": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedHead": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastSuccessAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "caughtUp": {
+            "type": "boolean"
+          },
+          "confirmationsRequired": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ChainEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "chainId": {
+            "type": "string",
+            "nullable": true
+          },
+          "txHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "blockNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "blockHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "logIndex": {
+            "type": "string",
+            "nullable": true
+          },
+          "contract": {
+            "type": "string",
+            "nullable": true
+          },
+          "contractAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "event": {
+            "type": "string",
+            "nullable": true
+          },
+          "actor": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipient": {
+            "type": "string",
+            "nullable": true
+          },
+          "chainTaskId": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "blockTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "具名ABI事件参数，大整数为字符串"
+          }
+        }
+      },
+      "ChainTask": {
+        "type": "object",
+        "properties": {
+          "publisher": {
+            "type": "string",
+            "nullable": true
+          },
+          "worker": {
+            "type": "string",
+            "nullable": true
+          },
+          "chainTaskId": {
+            "type": "string",
+            "nullable": true
+          },
+          "metadataId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "bountyAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadline": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewEndsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "resultHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidenceHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "workerAmount": {
+            "type": "string",
+            "nullable": true
+          },
+          "publisherRefund": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastSyncedBlock": {
+            "type": "string",
+            "nullable": true
+          },
+          "offchainTaskId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "IndexedTransaction": {
+        "type": "object",
+        "properties": {
+          "txHash": {
+            "type": "string"
+          },
+          "blockNumber": {
+            "type": "string"
+          },
+          "blockHash": {
+            "type": "string"
+          },
+          "blockTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChainEvent"
+            }
+          }
+        }
+      },
+      "RegisteredTransaction": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Transaction"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "blockHash": {
+                "type": "string",
+                "nullable": true
+              },
+              "lastCheckedAt": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "Pool": {
+        "type": "object",
+        "properties": {
+          "pairAddress": {
+            "type": "string"
+          },
+          "token0": {
+            "type": "string"
+          },
+          "token1": {
+            "type": "string"
+          },
+          "reserve0": {
+            "type": "string"
+          },
+          "reserve1": {
+            "type": "string"
+          },
+          "totalSupply": {
+            "type": "string"
+          },
+          "asOfBlock": {
+            "type": "string"
+          },
+          "lpDecimals": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Quote": {
+        "type": "object",
+        "properties": {
+          "tokenIn": {
+            "type": "string"
+          },
+          "tokenOut": {
+            "type": "string"
+          },
+          "pairAddress": {
+            "type": "string"
+          },
+          "amountIn": {
+            "type": "string"
+          },
+          "amountOut": {
+            "type": "string"
+          },
+          "minimumAmountOut": {
+            "type": "string"
+          },
+          "asOfBlock": {
+            "type": "string"
+          },
+          "slippageBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      },
+      "Asset": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balance": {
+            "type": "string"
+          }
+        }
+      },
+      "Assets": {
+        "type": "object",
+        "properties": {
+          "walletAddress": {
+            "type": "string"
+          },
+          "nativeBalance": {
+            "type": "string"
+          },
+          "asOfBlock": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            }
+          }
+        }
+      },
+      "Staking": {
+        "type": "object",
+        "properties": {
+          "walletAddress": {
+            "type": "string"
+          },
+          "tokenAddress": {
+            "type": "string"
+          },
+          "asOfBlock": {
+            "type": "string"
+          },
+          "stakedBalance": {
+            "type": "string"
+          },
+          "earned": {
+            "type": "string"
+          },
+          "stakingDuration": {
+            "type": "string"
+          },
+          "availableRewards": {
+            "type": "string"
+          },
+          "totalStaked": {
+            "type": "string"
+          },
+          "aprBps": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "VotingPower": {
+        "type": "object",
+        "properties": {
+          "walletAddress": {
+            "type": "string"
+          },
+          "delegate": {
+            "type": "string"
+          },
+          "votes": {
+            "type": "string"
+          },
+          "proposalThreshold": {
+            "type": "string"
+          },
+          "asOfBlock": {
+            "type": "string"
+          },
+          "meetsCurrentProposalThreshold": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Proposal": {
+        "type": "object",
+        "properties": {
+          "proposalId": {
+            "type": "string"
+          },
+          "proposer": {
+            "type": "string"
+          },
+          "voteStart": {
+            "type": "string"
+          },
+          "voteEnd": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "descriptionHash": {
+            "type": "string"
+          },
+          "createdTxHash": {
+            "type": "string"
+          },
+          "createdBlock": {
+            "type": "string"
+          },
+          "cachedState": {
+            "type": "string"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calldatas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "signatures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dispute": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "escrowAddress": {
+                "type": "string"
+              },
+              "chainTaskId": {
+                "type": "string"
+              },
+              "workerBps": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        }
+      },
+      "ProposalDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Proposal"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "snapshotBlock": {
+                "type": "string"
+              },
+              "deadlineBlock": {
+                "type": "string"
+              },
+              "againstVotes": {
+                "type": "string"
+              },
+              "forVotes": {
+                "type": "string"
+              },
+              "abstainVotes": {
+                "type": "string"
+              },
+              "asOfBlock": {
+                "type": "string"
+              },
+              "quorum": {
+                "type": "string",
+                "nullable": true
+              },
+              "stateCode": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ]
+      },
+      "Statistics": {
+        "type": "object",
+        "properties": {
+          "taskCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "publishedTaskCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "swapCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "proposalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "claimedTaskCount": {
+            "type": "integer",
+            "nullable": true
+          },
+          "taskStatusCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "lockedBountyAmount": {
+            "type": "string"
+          },
+          "workerPaidAmount": {
+            "type": "string"
+          },
+          "publisherRefundAmount": {
+            "type": "string"
+          },
+          "swapInputVolume": {
+            "type": "object",
+            "properties": {
+              "mUSDC": {
+                "type": "string"
+              },
+              "BOUNTY": {
+                "type": "string"
+              }
+            }
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "DailyActivity": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "workerPaidAmount": {
+            "type": "string"
+          },
+          "createdTasks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completedTasks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "swapCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stakingOperations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "proposalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "voteCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyActivity"
+            }
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "ChainEventPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChainEvent"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "ChainTaskPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChainTask"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "IndexedTransactionPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IndexedTransaction"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "RegisteredTransactionPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisteredTransaction"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "ProposalPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Proposal"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      }
+    }
+  }
+}

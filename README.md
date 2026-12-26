@@ -4,7 +4,7 @@
 
 ## 当前进度
 
-小组目前只有智能合约开发在进行，前端、后端等工作尚未开始。本分支的 MockUSDC、BOUNTY、赏金托管、DAO 仲裁和 WETH已实现，并通过合约侧本地测试。统一部署脚本同时接入了组内已有的 AMM 和 Staking。
+合约模块已交付，成员4已完成backend目录全部后端，成员5负责前端、后端和合约三端联调。本分支的 MockUSDC、BOUNTY、赏金托管、DAO 仲裁和 WETH已实现，并通过合约侧本地测试。统一部署脚本同时接入了组内已有的 AMM 和 Staking。
 
 ## 合约交付
 
@@ -21,3 +21,15 @@ cd contracts
 npm ci
 npm test
 ```
+
+## Spring Boot后端
+
+成员4业务后端位于[backend](backend/README.md)，已实现钱包登录、用户资料、文件、任务、快照、交易核验、事件索引、重组恢复、AMM、质押、DAO和统计，共37个HTTP操作，默认使用交接的Sepolia部署。
+
+- [启动和配置](backend/README.md)
+- [前端接口文档](backend/docs/frontend-api.md)
+- [OpenAPI](backend/docs/frontend-api.openapi.json)
+- [成员5对接](backend/docs/MEMBER5-HANDOFF.md)
+- [测试报告](backend/docs/TEST-REPORT.md)
+
+后端v0.4已通过57项全量测试。成员5按三端联调交接执行真实交易流程。正式启动使用backend/Start-Local.ps1配置本机MySQL连接并自动准备JWT密钥。现阶段API地址为http://localhost:8080/api，未公开到互联网。

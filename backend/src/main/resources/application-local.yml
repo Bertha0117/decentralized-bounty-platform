@@ -1,0 +1,6 @@
+# Provide this node's generated platform.json and a separate database.
+app:
+  manifest: ${DEPLOYMENT_MANIFEST:file:../contracts/deployments/localhost/platform.json}
+  rpc-url: ${LOCAL_RPC_URL:http://127.0.0.1:8545}
+  confirmations: ${CHAIN_CONFIRMATIONS:1}
+  deployment-instance: ${DEPLOYMENT_INSTANCE:}
