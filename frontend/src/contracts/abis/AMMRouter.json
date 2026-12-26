@@ -1,0 +1,313 @@
+[
+  {
+    "type": "constructor",
+    "stateMutability": "undefined",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "registry"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "Expired",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InsufficientLiquidity",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidAmount",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MissingPair",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ReentrancyGuardReentrantCall",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SafeERC20FailedOperation",
+    "inputs": [
+      {
+        "type": "address",
+        "name": "token"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "Slippage",
+    "inputs": []
+  },
+  {
+    "type": "function",
+    "name": "addLiquidity",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      },
+      {
+        "type": "uint256",
+        "name": "maxA"
+      },
+      {
+        "type": "uint256",
+        "name": "maxB"
+      },
+      {
+        "type": "uint256",
+        "name": "minA"
+      },
+      {
+        "type": "uint256",
+        "name": "minB"
+      },
+      {
+        "type": "uint256",
+        "name": "deadline"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": "amountA"
+      },
+      {
+        "type": "uint256",
+        "name": "amountB"
+      },
+      {
+        "type": "uint256",
+        "name": "shares"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "factory",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [],
+    "outputs": [
+      {
+        "type": "address",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "getAmountOut",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      },
+      {
+        "type": "uint256",
+        "name": "input"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "getReserves",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": ""
+      },
+      {
+        "type": "uint256",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "previewLiquidity",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      },
+      {
+        "type": "uint256",
+        "name": "maxA"
+      },
+      {
+        "type": "uint256",
+        "name": "maxB"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": "shares"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "quoteLiquidity",
+    "constant": true,
+    "stateMutability": "view",
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      },
+      {
+        "type": "uint256",
+        "name": "maxA"
+      },
+      {
+        "type": "uint256",
+        "name": "maxB"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": ""
+      },
+      {
+        "type": "uint256",
+        "name": ""
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "removeLiquidity",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      },
+      {
+        "type": "uint256",
+        "name": "shares"
+      },
+      {
+        "type": "uint256",
+        "name": "minA"
+      },
+      {
+        "type": "uint256",
+        "name": "minB"
+      },
+      {
+        "type": "uint256",
+        "name": "deadline"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": "amountA"
+      },
+      {
+        "type": "uint256",
+        "name": "amountB"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "swapExactTokensForTokens",
+    "constant": false,
+    "payable": false,
+    "inputs": [
+      {
+        "type": "address",
+        "name": "a"
+      },
+      {
+        "type": "address",
+        "name": "b"
+      },
+      {
+        "type": "uint256",
+        "name": "input"
+      },
+      {
+        "type": "uint256",
+        "name": "minOut"
+      },
+      {
+        "type": "uint256",
+        "name": "deadline"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "uint256",
+        "name": "output"
+      }
+    ]
+  }
+]

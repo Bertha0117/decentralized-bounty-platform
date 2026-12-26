@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light;
+  --bg: #F5F5F1;
+  --bg-2: #EDEDE7;
+  --surface: #FFFFFF;
+  --surface-2: #F6F6F3;
+  --surface-3: #ECECE6;
+  --ink: #111827;
+  --ink-2: #374151;
+  --ink-3: #6B7280;
+  --ink-4: #9CA3AF;
+  --line: #E4E4DE;
+  --line-strong: #CFCFC7;
+  --black: #0B0D12;
+  --black-2: #12161F;
+  --black-3: #1B2130;
+  --white: #FFFFFF;
+  --lime: #84CC16;
+  --lime-bright: #A3E635;
+  --lime-strong: #65A30D;
+  --lime-soft: #F0FBD8;
+  --lime-ink: #1A2E05;
+  --success: #15803D;
+  --success-soft: #E7F6EC;
+  --warning: #B45309;
+  --warning-soft: #FEF3C7;
+  --danger: #DC2626;
+  --danger-soft: #FEE2E2;
+  --info: #0369A1;
+  --info-soft: #E0F2FE;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 10px 30px rgba(17, 24, 39, 0.08);
+  --shadow-lg: 0 28px 70px rgba(11, 13, 18, 0.24);
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas,
+    "Liberation Mono", monospace;
+  --header-h: 64px;
+  --container: 1200px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 0.18s;
+}
