@@ -18,7 +18,7 @@ import type {
   UserProfile,
 } from "@/types";
 
-export const DEMO_STATE_VERSION = 5;
+export const DEMO_STATE_VERSION = 6;
 
 export const DEMO_PERSONAS: Persona[] = [
   {
@@ -697,10 +697,10 @@ export function createSeedState() {
   };
 
   const balances: Record<string, DemoBalances> = {
-    [ADDR.publisher]: { musdc: musdc("2400"), bounty: bounty("320"), lp: bounty("0"), native: eth("0.42") },
-    [ADDR.developer]: { musdc: musdc("1250"), bounty: bounty("860"), lp: bounty("12500"), native: eth("0.18") },
-    [ADDR.creator]: { musdc: musdc("3600"), bounty: bounty("540"), lp: bounty("4200"), native: eth("0.75") },
-    [ADDR.governor]: { musdc: musdc("5200"), bounty: bounty("8600"), lp: bounty("3000"), native: eth("1.24") },
+    [ADDR.publisher]: { musdc: musdc("2400"), bounty: bounty("320"), lp: bounty("0"), native: eth("0.42"), weth: eth("0.08") },
+    [ADDR.developer]: { musdc: musdc("1250"), bounty: bounty("860"), lp: bounty("12500"), native: eth("0.18"), weth: eth("0.04") },
+    [ADDR.creator]: { musdc: musdc("3600"), bounty: bounty("540"), lp: bounty("4200"), native: eth("0.75"), weth: eth("0.12") },
+    [ADDR.governor]: { musdc: musdc("5200"), bounty: bounty("8600"), lp: bounty("3000"), native: eth("1.24"), weth: eth("0.2") },
   };
 
   const stakingPool: StakingPool = {

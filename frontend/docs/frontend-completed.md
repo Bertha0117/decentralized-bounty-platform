@@ -42,7 +42,7 @@
 
 - contracts/abi 下的 9 份 ABI 已复制到前端 src/contracts/abis：BountyEscrow、BountyGovernor、BountyToken、MockUSDC、WETH、AMMFactory、AMMPair、AMMRouter、Staking。
 - Sepolia 默认地址与前端 config/network.ts 一致；实时模式下后端 /config/network 下发的 contracts 清单会通过 applyRuntimeContracts 自动覆盖地址，支持 Sepolia 与本地 Hardhat 切换。
-- Ethers v6 操作（src/contracts/operations.ts）：approve、createTask、claimTask、submitWork、approveWork、claimAfterReview、cancelTask、refundExpired、openDispute、swapExactTokensForTokens、addLiquidity、removeLiquidity、stake、unstake、claim、delegate、castVote（含 reason）、proposeDisputeResolution、propose、execute。
+- Ethers v6 操作（src/contracts/operations.ts）：approve、createTask、claimTask、submitWork、approveWork、claimAfterReview、cancelTask、refundExpired、openDispute、swapExactTokensForTokens、wrapEth、unwrapEth、addLiquidity、removeLiquidity、stake、unstake、claim、delegate、castVote（含 reason）、proposeDisputeResolution、propose、execute。
 - MetaMask：检查账户 -> 检查 / 切换链（不支持时自动 wallet_addEthereumChain）-> auth/challenge -> 原样 signMessage(challenge.message) -> auth/login -> 保存 accessToken；钱包切换与 401 自动清理会话。
 - 交易确认：登记任务交易后轮询 /tasks/{id}/transactions/{txHash}；FAILED / REORGED 直接抛错并在弹窗显示，PENDING 不显示成功；任务操作确认后重新读取任务与提案，链上状态以确认区块为准。
 

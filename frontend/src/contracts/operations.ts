@@ -93,6 +93,18 @@ export async function swapOnChain(tokenIn: "mUSDC" | "BOUNTY", amountIn: bigint,
   return { txHash: hash, blockNumber: receipt?.blockNumber ?? null, amountOut, minOut };
 }
 
+export async function wrapEthOnChain(amount: bigint): Promise<ChainTxResult> {
+  const c = getContracts(await getBrowserSigner());
+  const { hash, receipt } = await waitTx(await c.weth.deposit({ value: amount }));
+  return { txHash: hash, blockNumber: receipt?.blockNumber ?? null };
+}
+
+export async function unwrapEthOnChain(amount: bigint): Promise<ChainTxResult> {
+  const c = getContracts(await getBrowserSigner());
+  const { hash, receipt } = await waitTx(await c.weth.withdraw(amount));
+  return { txHash: hash, blockNumber: receipt?.blockNumber ?? null };
+}
+
 export async function addLiquidityOnChain(amountMusdc: bigint, amountBounty: bigint, slippageBps = 50): Promise<ChainTxResult> {
   const signer = await getBrowserSigner();
   const c = getContracts(signer);

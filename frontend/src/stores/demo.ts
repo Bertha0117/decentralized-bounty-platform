@@ -93,8 +93,8 @@ export const useDemoStore = defineStore("demo", {
       };
     },
     balanceOf: (state) => (address: string | null) => {
-      if (!address) return { musdc: "0", bounty: "0", lp: "0", native: "0" };
-      return state.balances[address] || { musdc: "0", bounty: "0", lp: "0", native: "0" };
+      if (!address) return { musdc: "0", bounty: "0", lp: "0", native: "0", weth: "0" };
+      return state.balances[address] || { musdc: "0", bounty: "0", lp: "0", native: "0", weth: "0" };
     },
     stakingOf: (state) => (address: string | null) => {
       if (!address) return { staked: "0", earned: "0", duration: 0 };
@@ -158,7 +158,7 @@ export const useDemoStore = defineStore("demo", {
     },
     ensureBalance(address: string) {
       if (!this.balances[address]) {
-        this.balances[address] = { musdc: "0", bounty: "0", lp: "0", native: "0" };
+        this.balances[address] = { musdc: "0", bounty: "0", lp: "0", native: "0", weth: "0" };
       }
       return this.balances[address];
     },
@@ -604,6 +604,32 @@ export const useDemoStore = defineStore("demo", {
       this.recordTx(actor, "SWAP", tokenIn === "mUSDC" ? "mUSDC → BOUNTY 兑换" : "BOUNTY → mUSDC 兑换", txHash, block);
       this.persist();
       return { txHash, blockNumber: block, record };
+    },
+
+    wrapEth(actor: string, amount: bigint): TxOutcome {
+      if (amount <= 0n) throw new Error("请输入包装数量");
+      const bal = this.ensureBalance(actor);
+      if (BigInt(bal.native) < amount) throw new Error("ETH 余额不足");
+      const block = this.nextBlock();
+      const txHash = randomHex32();
+      bal.native = (BigInt(bal.native) - amount).toString();
+      bal.weth = (BigInt(bal.weth || "0") + amount).toString();
+      this.recordTx(actor, "WRAP", "包装 ETH → WETH", txHash, block, "1:1 包装");
+      this.persist();
+      return { txHash, blockNumber: block };
+    },
+
+    unwrapEth(actor: string, amount: bigint): TxOutcome {
+      if (amount <= 0n) throw new Error("请输入赎回数量");
+      const bal = this.ensureBalance(actor);
+      if (BigInt(bal.weth || "0") < amount) throw new Error("WETH 余额不足");
+      const block = this.nextBlock();
+      const txHash = randomHex32();
+      bal.weth = (BigInt(bal.weth || "0") - amount).toString();
+      bal.native = (BigInt(bal.native) + amount).toString();
+      this.recordTx(actor, "UNWRAP", "赎回 WETH → ETH", txHash, block, "1:1 赎回");
+      this.persist();
+      return { txHash, blockNumber: block };
     },
 
     addLiquidity(actor: string, amountMusdc: bigint, amountBounty: bigint): TxOutcome {

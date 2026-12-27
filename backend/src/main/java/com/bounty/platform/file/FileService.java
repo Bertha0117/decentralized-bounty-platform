@@ -13,6 +13,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class FileService {
+  private static final Set<String> BLOCKED_EXECUTABLE_EXTENSIONS =
+      Set.of(".exe", ".dll", ".msi", ".com", ".bat", ".cmd", ".scr");
+
   private final JdbcTemplate db;
   private final Path storage;
 
@@ -26,13 +29,16 @@ public class FileService {
     if (file.isEmpty()) throw Problem.bad("文件不能为空");
     if (file.getSize() > 10 * 1024 * 1024) throw new Problem(413, "FILE_TOO_LARGE", "文件不得超过10MiB");
     byte[] bytes = file.getBytes();
-    String type = detect(bytes);
     String original =
         file.getOriginalFilename() == null
             ? "download"
             : file.getOriginalFilename().replace('\\', '/');
     original = original.substring(original.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "");
     if (original.isBlank() || original.length() > 255) throw Problem.bad("文件名长度错误");
+    String lower = original.toLowerCase(Locale.ROOT);
+    if (BLOCKED_EXECUTABLE_EXTENSIONS.stream().anyMatch(lower::endsWith))
+      throw new Problem(415, "FILE_TYPE_NOT_ALLOWED", "不允许上传可执行文件");
+    String type = detect(bytes);
     String id = UUID.randomUUID().toString(),
         hash = Values.digest(bytes),
         now = Instant.now().toString();
@@ -70,6 +76,14 @@ public class FileService {
   }
 
   private String detect(byte[] b) {
+    if (b.length >= 2
+        && ((b[0] == 'M' && b[1] == 'Z')
+            || (b.length >= 4
+                && b[0] == 0x7f
+                && b[1] == 'E'
+                && b[2] == 'L'
+                && b[3] == 'F')))
+      throw new Problem(415, "FILE_TYPE_NOT_ALLOWED", "不允许上传可执行文件");
     if (b.length >= 8
         && Arrays.equals(Arrays.copyOf(b, 8), new byte[] {(byte) 137, 80, 78, 71, 13, 10, 26, 10}))
       return "image/png";

@@ -375,6 +375,25 @@ class BusinessIntegrationTest {
                     new MockMultipartFile("file", "fake.png", "image/png", new byte[] {0, 1, 2, 3}))
                 .header("Authorization", "Bearer " + p))
         .andExpect(status().isUnsupportedMediaType());
+    mvc.perform(
+            multipart("/api/files")
+                .file(
+                    new MockMultipartFile(
+                        "file",
+                        "malware.exe",
+                        "text/plain",
+                        "plain text disguised as executable".getBytes(StandardCharsets.UTF_8)))
+                .header("Authorization", "Bearer " + p))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.code").value("FILE_TYPE_NOT_ALLOWED"));
+    mvc.perform(
+            multipart("/api/files")
+                .file(
+                    new MockMultipartFile(
+                        "file", "renamed.bin", "application/octet-stream", new byte[] {'M', 'Z', 0, 1}))
+                .header("Authorization", "Bearer " + p))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.code").value("FILE_TYPE_NOT_ALLOWED"));
   }
 
   @Test

@@ -314,6 +314,17 @@ test("demo store: swap, liquidity, staking, voting and delegation", () => {
   d.addLiquidity(ADDR.developer, quote.amountA, quote.amountB);
   assert.ok(BigInt(d.balanceOf(ADDR.developer).lp) > lpBefore);
 
+  // WETH wrap / unwrap preserves 1:1 value
+  const ethBefore = BigInt(d.balanceOf(ADDR.developer).native);
+  const wethBefore = BigInt(d.balanceOf(ADDR.developer).weth || "0");
+  const wrapAmount = parseUnits("0.01", 18);
+  d.wrapEth(ADDR.developer, wrapAmount);
+  assert.equal(BigInt(d.balanceOf(ADDR.developer).native), ethBefore - wrapAmount);
+  assert.equal(BigInt(d.balanceOf(ADDR.developer).weth || "0"), wethBefore + wrapAmount);
+  d.unwrapEth(ADDR.developer, wrapAmount);
+  assert.equal(BigInt(d.balanceOf(ADDR.developer).native), ethBefore);
+  assert.equal(BigInt(d.balanceOf(ADDR.developer).weth || "0"), wethBefore);
+
   // staking: stake then claim rewards
   const balBeforeStake = BigInt(d.balanceOf(ADDR.developer).bounty);
   const stakeAmount = BigInt(bounty("100"));

@@ -1,5 +1,5 @@
 import * as api from "@/api";
-import { CONTRACTS, SEPOLIA_CHAIN_ID } from "@/config/network";
+import { CONTRACTS, RPC_URL, SEPOLIA_CHAIN_ID } from "@/config/network";
 import {
   normalizeDispute,
   normalizeProposal,
@@ -20,6 +20,7 @@ import type {
   ChainEvent,
   DemoFile,
   DisputeInput,
+  LiquidityRecord,
   Proposal,
   ProposalInput,
   StakingHistoryItem,
@@ -54,6 +55,8 @@ import {
   submitWorkOnChain,
   swapOnChain,
   unstakeOnChain,
+  unwrapEthOnChain,
+  wrapEthOnChain,
 } from "@/contracts/operations";
 
 const app = () => useAppStore(pinia);
@@ -242,6 +245,18 @@ function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+function friendlyLiveError(e: unknown): string {
+  const raw = errorMessage(e);
+  if (/could not coalesce error|failed to fetch|sepolia\.infura\.io/i.test(raw)) {
+    return (
+      "MetaMask 当前使用的 Sepolia RPC 无法连接。请打开 MetaMask → 网络 → Sepolia → 编辑 RPC URL，改为 " +
+      RPC_URL +
+      " 后重试。"
+    );
+  }
+  return raw;
+}
+
 async function liveAction<T extends { txHash: string; blockNumber?: number | null }>(
   title: string,
   subtitle: string,
@@ -257,7 +272,7 @@ async function liveAction<T extends { txHash: string; blockNumber?: number | nul
     toast().success(title + "成功", "交易已确认，链上状态已更新");
     return { ok: true, result: res };
   } catch (e: unknown) {
-    const msg = errorMessage(e);
+    const msg = friendlyLiveError(e);
     tx.fail(msg);
     toast().error(title + "失败", msg);
     return { ok: false, error: msg };
@@ -427,10 +442,11 @@ export const repository = {
       return { pool: clone(d.pool), swaps: clone(d.swaps), liquidityOps: clone(d.liquidityOps) };
     }
     const [poolRaw, history] = await Promise.all([api.getAmmPool().catch(() => null), api.getAmmHistory({ pageSize: 100 }).catch(() => ({ items: [] }))]);
+    const mapped = mapAmmHistory((history.items || []) as Record<string, any>[], poolRaw?.token0);
     return {
       pool: poolRaw ? mapLivePool(poolRaw) : clone(demo().pool),
-      swaps: [] as SwapRecord[],
-      liquidityOps: [] as unknown[],
+      swaps: mapped.swaps,
+      liquidityOps: mapped.liquidityOps,
       liveHistory: history.items || [],
     };
   },
@@ -460,14 +476,26 @@ export const repository = {
         availableRewards: toStr(summary?.availableRewards, "0"),
         aprBps: toNum(summary?.aprBps, 1250),
       } as StakingPool,
-      history: (history.items || []).map((h: Record<string, any>) => ({
-        id: toStr(h.id),
-        wallet: toStr(h.wallet || h.user),
-        kind: h.kind === "Unstaked" || h.event === "Unstaked" ? "unstake" : h.event === "RewardPaid" || h.kind === "claim" ? "claim" : "stake",
-        amount: toStr(h.amount, "0"),
-        txHash: toStr(h.txHash),
-        time: toStr(h.time || h.createdAt, new Date().toISOString()),
-      })) as StakingHistoryItem[],
+      history: (history.items || []).map((raw: Record<string, any>) => {
+        const data = raw.data && typeof raw.data === "object" ? raw.data : {};
+        const event = toStr(raw.event);
+        const kind: StakingHistoryItem["kind"] =
+          event === "Unstaked"
+            ? "unstake"
+            : event === "RewardPaid"
+              ? "claim"
+              : event === "RewardsFunded"
+                ? "fund"
+                : "stake";
+        return {
+          id: toStr(raw.id),
+          wallet: toStr(data.user ?? data.funder ?? raw.recipient ?? raw.actor),
+          kind,
+          amount: toStr(data.amount ?? raw.amount, "0"),
+          txHash: toStr(raw.txHash),
+          time: chainEventTime(raw),
+        };
+      }) as StakingHistoryItem[],
     };
   },
 
@@ -482,6 +510,7 @@ export const repository = {
         tokens: [
           { address: CONTRACTS.MockUSDC, symbol: "mUSDC", name: "Mock USDC", decimals: 6, balance: bal.musdc },
           { address: CONTRACTS.BountyToken, symbol: "BOUNTY", name: "Bounty Token", decimals: 18, balance: bal.bounty },
+          { address: CONTRACTS.WETH, symbol: "WETH", name: "Wrapped Ether", decimals: 18, balance: bal.weth || "0" },
           { address: CONTRACTS.AMMPair, symbol: "LP", name: "BOUNTY / mUSDC LP", decimals: 18, balance: bal.lp },
         ],
         asOfBlock: app().sync.lastSyncedBlock,
@@ -991,6 +1020,44 @@ export const repository = {
     });
   },
 
+  async wrapEth(amount: bigint) {
+    const address = requireAddress();
+    if (app().mode === "demo") {
+      return demoAction("包装 WETH", "ETH → WETH", [
+        { label: "调用 WETH.deposit", detail: "ETH 与 WETH 按 1:1 包装" },
+        { label: "等待交易确认", detail: "WETH 余额增加" },
+      ], () => demo().wrapEth(address, amount), "WETH 已到账");
+    }
+    return liveAction("包装 WETH", "ETH → WETH", [
+      { label: "调用 WETH.deposit", detail: "请在 MetaMask 中确认 ETH 数量" },
+      { label: "等待交易确认", detail: "WETH 余额增加" },
+    ], async (ctrl) => {
+      ctrl.setStep(0);
+      const res = await wrapEthOnChain(amount);
+      ctrl.setStep(1);
+      return res;
+    });
+  },
+
+  async unwrapEth(amount: bigint) {
+    const address = requireAddress();
+    if (app().mode === "demo") {
+      return demoAction("赎回 WETH", "WETH → ETH", [
+        { label: "调用 WETH.withdraw", detail: "销毁 WETH 并返还等额 ETH" },
+        { label: "等待交易确认", detail: "原生 ETH 余额增加" },
+      ], () => demo().unwrapEth(address, amount), "ETH 已到账");
+    }
+    return liveAction("赎回 WETH", "WETH → ETH", [
+      { label: "调用 WETH.withdraw", detail: "请在 MetaMask 中确认赎回数量" },
+      { label: "等待交易确认", detail: "原生 ETH 余额增加" },
+    ], async (ctrl) => {
+      ctrl.setStep(0);
+      const res = await unwrapEthOnChain(amount);
+      ctrl.setStep(1);
+      return res;
+    });
+  },
+
   async addLiquidity(amountMusdc: bigint, amountBounty: bigint) {
     const address = requireAddress();
     if (app().mode === "demo") {
@@ -1228,6 +1295,68 @@ function mapLivePool(pool: api.AmmPoolResult) {
     volume24hMusdc: "0",
     priceHistory: [] as { t: number; price: number }[],
   };
+}
+
+function chainEventTime(raw: Record<string, any>): string {
+  const blockTime = Number(raw.blockTime);
+  if (Number.isFinite(blockTime) && blockTime > 0) return new Date(blockTime * 1000).toISOString();
+  return toStr(raw.time || raw.createdAt, new Date().toISOString());
+}
+
+function mapAmmHistory(items: Record<string, any>[], poolToken0?: string) {
+  const swaps: SwapRecord[] = [];
+  const liquidityOps: LiquidityRecord[] = [];
+  const defaultToken0 =
+    [CONTRACTS.BountyToken, CONTRACTS.MockUSDC].sort((a, b) =>
+      a.toLowerCase().localeCompare(b.toLowerCase())
+    )[0] || CONTRACTS.BountyToken;
+  const usdcIsToken0 =
+    (poolToken0 || defaultToken0).toLowerCase() === CONTRACTS.MockUSDC.toLowerCase();
+  for (const raw of items) {
+    const data = raw.data && typeof raw.data === "object" ? raw.data : {};
+    const event = toStr(raw.event);
+    const wallet = toStr(data.recipient ?? data.user ?? raw.recipient ?? raw.actor);
+    const time = chainEventTime(raw);
+    if (event === "Swap") {
+      const tokenInAddress = toStr(data.tokenIn).toLowerCase();
+      const tokenIn =
+        tokenInAddress === CONTRACTS.MockUSDC.toLowerCase()
+          ? "mUSDC"
+          : tokenInAddress === CONTRACTS.BountyToken.toLowerCase()
+            ? "BOUNTY"
+            : null;
+      if (!tokenIn) continue;
+      swaps.push({
+        id: toStr(raw.id),
+        wallet,
+        tokenIn,
+        tokenOut: tokenIn === "mUSDC" ? "BOUNTY" : "mUSDC",
+        amountIn: toStr(data.amountIn, "0"),
+        amountOut: toStr(data.amountOut, "0"),
+        minOut: "0",
+        slippageBps: 0,
+        priceImpactBps: 0,
+        live: true,
+        txHash: toStr(raw.txHash),
+        time,
+      });
+      continue;
+    }
+    if (event !== "Mint" && event !== "Burn") continue;
+    const amount0 = toStr(data.amount0, "0");
+    const amount1 = toStr(data.amount1, "0");
+    liquidityOps.push({
+      id: toStr(raw.id),
+      wallet,
+      kind: event === "Mint" ? "add" : "remove",
+      amountBounty: usdcIsToken0 ? amount1 : amount0,
+      amountMusdc: usdcIsToken0 ? amount0 : amount1,
+      lpAmount: toStr(data.liquidity, "0"),
+      txHash: toStr(raw.txHash),
+      time,
+    });
+  }
+  return { swaps, liquidityOps };
 }
 
 function normalizeActivity(raw: Record<string, any>): ActivityPoint {

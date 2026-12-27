@@ -197,6 +197,8 @@ export interface DemoBalances {
   lp: string;
   /** ETH 最小单位（wei） */
   native: string;
+  /** WETH 最小单位（18 位） */
+  weth?: string;
 }
 
 export interface PoolState {
@@ -217,6 +219,7 @@ export interface SwapRecord {
   minOut: string;
   slippageBps: number;
   priceImpactBps: number;
+  live?: boolean;
   txHash: string;
   time: string;
 }
@@ -249,7 +252,7 @@ export interface StakingPool {
 export interface StakingHistoryItem {
   id: string;
   wallet: string;
-  kind: "stake" | "unstake" | "claim";
+  kind: "stake" | "unstake" | "claim" | "fund";
   amount: string;
   txHash: string;
   time: string;
@@ -258,7 +261,7 @@ export interface StakingHistoryItem {
 export interface TransactionRecord {
   id: string;
   wallet: string;
-  action: TxAction | "APPROVE" | "SWAP" | "ADD_LIQUIDITY" | "REMOVE_LIQUIDITY" | "STAKE" | "UNSTAKE" | "CLAIM_REWARD" | "DELEGATE" | "VOTE" | "PROPOSE" | "EXECUTE";
+  action: TxAction | "APPROVE" | "SWAP" | "ADD_LIQUIDITY" | "REMOVE_LIQUIDITY" | "WRAP" | "UNWRAP" | "STAKE" | "UNSTAKE" | "CLAIM_REWARD" | "DELEGATE" | "VOTE" | "PROPOSE" | "EXECUTE";
   title: string;
   status: TxStatus;
   txHash: string;

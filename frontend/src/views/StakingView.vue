@@ -28,6 +28,7 @@ const error = ref("");
 const position = ref<StakingPosition>({ staked: "0", earned: "0", duration: 0 });
 const pool = ref<StakingPool>({ totalStaked: "0", availableRewards: "0", aprBps: 1250 });
 const history = ref<StakingHistoryItem[]>([]);
+const liveBountyBalance = ref("0");
 const action = ref<"stake" | "unstake">("stake");
 const amountInput = ref("");
 const busy = ref(false);
@@ -36,10 +37,15 @@ async function load() {
   loading.value = true;
   error.value = "";
   try {
-    const data = await repository.getStakingData();
+    const [data, assets] = await Promise.all([
+      repository.getStakingData(),
+      repository.getAssetsData().catch(() => null),
+    ]);
     position.value = data.position;
     pool.value = data.pool;
     history.value = data.history;
+    liveBountyBalance.value =
+      assets?.tokens.find((token) => token.symbol === "BOUNTY")?.balance || "0";
   } catch (e) {
     error.value = e instanceof Error ? e.message : "加载质押数据失败";
   } finally {
@@ -55,7 +61,12 @@ const apr = computed(() => (pool.value.aprBps / 100).toFixed(2));
 const stakedHuman = computed(() => formatToken(position.value.staked, 18, 2));
 const earnedHuman = computed(() => formatToken(position.value.earned, 18, 2));
 const userBalance = computed(() => (wallet.address ? demo.balanceOf(wallet.address) : null));
-const balanceBounty = computed(() => (app.isDemo && userBalance.value ? BigInt(userBalance.value.bounty) : null));
+const balanceBounty = computed(() => {
+  if (!wallet.address) return null;
+  return app.isDemo && userBalance.value
+    ? BigInt(userBalance.value.bounty)
+    : BigInt(liveBountyBalance.value || "0");
+});
 const balanceText = computed(() => (balanceBounty.value !== null ? formatToken(balanceBounty.value, 18, 2) : "—"));
 const durationDays = computed(() => Math.floor(position.value.duration / 86400));
 const yearlyEstimate = computed(() => (BigInt(position.value.staked || "0") * BigInt(pool.value.aprBps)) / 10000n);
@@ -87,10 +98,6 @@ const actionError = computed(() => {
 function setMax() {
   if (!wallet.isAuthenticated) {
     wallet.openModal(route.fullPath);
-    return;
-  }
-  if (!app.isDemo) {
-    toast.info("实时模式", "请在 MetaMask 中查看余额后输入数量");
     return;
   }
   const target = action.value === "stake" ? balanceBounty.value ?? 0n : BigInt(position.value.staked || "0");
@@ -176,6 +183,7 @@ const kindMeta: Record<string, { label: string; tone: string; sign: string }> = 
   stake: { label: "质押", tone: "lime", sign: "+" },
   unstake: { label: "解除质押", tone: "neutral", sign: "−" },
   claim: { label: "领取收益", tone: "success", sign: "+" },
+  fund: { label: "奖励注资", tone: "info", sign: "+" },
 };
 </script>
 
@@ -244,10 +252,10 @@ const kindMeta: Record<string, { label: string; tone: string; sign: string }> = 
           <button v-if="!wallet.isAuthenticated" type="button" class="btn btn-primary btn-lg btn-block mt-16" @click="wallet.openModal(route.fullPath)">
             <AppIcon name="wallet" :size="17" /> 连接钱包后质押
           </button>
-          <button v-else-if="action === 'stake'" type="button" class="btn btn-accent btn-lg btn-block mt-16" :disabled="busy || Boolean(actionError) || amountBig <= 0n" @click="doStake">
+          <button v-else-if="action === 'stake'" type="button" class="btn btn-accent btn-lg btn-block mt-16" :disabled="busy || Boolean(actionError)" @click="doStake">
             <AppIcon :name="busy ? 'loader' : 'lock'" :size="17" :spin="busy" /> {{ busy ? "正在处理…" : "授权 BOUNTY 并质押" }}
           </button>
-          <button v-else type="button" class="btn btn-primary btn-lg btn-block mt-16" :disabled="busy || Boolean(actionError) || amountBig <= 0n" @click="doUnstake">
+          <button v-else type="button" class="btn btn-primary btn-lg btn-block mt-16" :disabled="busy || Boolean(actionError)" @click="doUnstake">
             <AppIcon :name="busy ? 'loader' : 'unlock'" :size="17" :spin="busy" /> {{ busy ? "正在处理…" : "解除质押" }}
           </button>
 

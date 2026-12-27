@@ -31,6 +31,15 @@ export async function getBrowserSigner(): Promise<Signer> {
   if (Number(network.chainId) !== SEPOLIA_CHAIN_ID) {
     throw new Error("请将 MetaMask 切换到 Sepolia 测试网络（chainId 11155111）");
   }
+  try {
+    await provider.getBlockNumber();
+  } catch {
+    throw new Error(
+      "MetaMask 当前配置的 Sepolia RPC 节点无法连接。请打开 MetaMask → 网络 → Sepolia → 编辑 RPC URL，改为 " +
+        RPC_URL +
+        " 后重试。"
+    );
+  }
   return provider.getSigner();
 }
 

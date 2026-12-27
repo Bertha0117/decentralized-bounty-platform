@@ -25,28 +25,39 @@ const wallet = useWalletStore();
 const demo = useDemoStore();
 const toast = useToastStore();
 
-type Tab = "swap" | "liquidity" | "history";
+type Tab = "swap" | "liquidity" | "weth" | "history";
 const tab = ref<Tab>("swap");
 const loading = ref(true);
 const error = ref("");
 const pool = ref<PoolState | null>(null);
 const swaps = ref<SwapRecord[]>([]);
 const liquidityOps = ref<LiquidityRecord[]>([]);
+const nativeBalance = ref("0");
+const wethBalance = ref("0");
+const musdcBalance = ref("0");
+const bountyBalance = ref("0");
 const busy = ref(false);
 
 function tabFromQuery(): Tab {
   const q = String(route.query.tab || "swap");
-  return q === "liquidity" || q === "history" ? q : "swap";
+  return q === "liquidity" || q === "weth" || q === "history" ? q : "swap";
 }
 
 async function load() {
   loading.value = true;
   error.value = "";
   try {
-    const data = await repository.getAmmData();
+    const [data, assets] = await Promise.all([
+      repository.getAmmData(),
+      repository.getAssetsData().catch(() => null),
+    ]);
     pool.value = data.pool;
     swaps.value = data.swaps || [];
     liquidityOps.value = (data.liquidityOps || []) as LiquidityRecord[];
+    nativeBalance.value = assets?.nativeBalance || "0";
+    wethBalance.value = assets?.tokens.find((token) => token.symbol === "WETH")?.balance || "0";
+    musdcBalance.value = assets?.tokens.find((token) => token.symbol === "mUSDC")?.balance || "0";
+    bountyBalance.value = assets?.tokens.find((token) => token.symbol === "BOUNTY")?.balance || "0";
   } catch (e) {
     error.value = e instanceof Error ? e.message : "加载 AMM 数据失败";
   } finally {
@@ -57,6 +68,62 @@ async function load() {
 function setTab(next: Tab) {
   tab.value = next;
   router.replace({ path: "/amm", query: next === "swap" ? {} : { tab: next } });
+}
+
+// ---------- WETH ----------
+const wethMode = ref<"wrap" | "unwrap">("wrap");
+const wethAmountInput = ref("");
+const wethAmountBig = computed(() => safeParse(wethAmountInput.value, 18));
+const wethAvailable = computed(() =>
+  BigInt(wethMode.value === "wrap" ? nativeBalance.value : wethBalance.value || "0")
+);
+const wethActionError = computed(() => {
+  if (!wethAmountInput.value.trim()) return "";
+  if (wethAmountBig.value <= 0n) return "请输入大于 0 的数量";
+  if (wethAmountBig.value > wethAvailable.value) {
+    return (wethMode.value === "wrap" ? "ETH" : "WETH") + " 余额不足";
+  }
+  return "";
+});
+
+function setWethMax() {
+  if (!wallet.isAuthenticated) {
+    wallet.openModal(route.fullPath);
+    return;
+  }
+  if (wethAvailable.value <= 0n) {
+    toast.warning("余额为 0", wethMode.value === "wrap" ? "当前钱包没有可用 ETH" : "当前钱包没有可用 WETH");
+    return;
+  }
+  wethAmountInput.value = formatToken(wethAvailable.value, 18, 18, true).replace(/,/g, "");
+}
+
+async function doWethAction() {
+  if (!wallet.isAuthenticated) {
+    wallet.openModal(route.fullPath);
+    return;
+  }
+  if (wethActionError.value) {
+    toast.warning("无法继续", wethActionError.value);
+    return;
+  }
+  if (wethAmountBig.value <= 0n) {
+    toast.warning("请输入数量");
+    return;
+  }
+  busy.value = true;
+  try {
+    const res =
+      wethMode.value === "wrap"
+        ? await repository.wrapEth(wethAmountBig.value)
+        : await repository.unwrapEth(wethAmountBig.value);
+    if (res.ok) {
+      wethAmountInput.value = "";
+      await load();
+    }
+  } finally {
+    busy.value = false;
+  }
 }
 
 onMounted(() => {
@@ -85,8 +152,18 @@ const priceOption = computed(() => {
   return lineChartOption(labels, [{ name: "BOUNTY / mUSDC", data: hist.map((p) => p.price), color: "#65A30D", area: true }], "mUSDC");
 });
 
-const userBalance = computed(() => (wallet.address ? demo.balanceOf(wallet.address) : null));
-const lpBalance = computed(() => (app.isDemo && userBalance.value ? BigInt(userBalance.value.lp) : 0n));
+const userBalance = computed(() => {
+  if (!wallet.address) return null;
+  if (app.isDemo) return demo.balanceOf(wallet.address);
+  return {
+    musdc: musdcBalance.value,
+    bounty: bountyBalance.value,
+    lp: "0",
+    native: nativeBalance.value,
+    weth: wethBalance.value,
+  };
+});
+const lpBalance = computed(() => (userBalance.value ? BigInt(userBalance.value.lp) : 0n));
 
 // ---------- Swap ----------
 const swapTokenIn = ref<"mUSDC" | "BOUNTY">("mUSDC");
@@ -116,11 +193,11 @@ const minOutBig = computed(() => minAfterSlippage(amountOutBig.value, slippageBp
 const impactBps = computed(() => priceImpactBps(amountInBig.value, reserveIn.value, reserveOut.value, amountOutBig.value));
 
 const balanceIn = computed(() => {
-  if (!app.isDemo || !userBalance.value) return null;
+  if (!userBalance.value) return null;
   return BigInt(swapTokenIn.value === "mUSDC" ? userBalance.value.musdc : userBalance.value.bounty);
 });
 const balanceOut = computed(() => {
-  if (!app.isDemo || !userBalance.value) return null;
+  if (!userBalance.value) return null;
   return BigInt(swapTokenOut.value === "mUSDC" ? userBalance.value.musdc : userBalance.value.bounty);
 });
 
@@ -148,10 +225,6 @@ function flipSwap() {
 function setMax() {
   if (!wallet.isAuthenticated) {
     wallet.openModal(route.fullPath);
-    return;
-  }
-  if (!app.isDemo) {
-    toast.info("实时模式", "请在 MetaMask 中查看余额后输入数量");
     return;
   }
   const bal = balanceIn.value ?? 0n;
@@ -219,8 +292,8 @@ function syncFromBounty() {
 }
 
 function setLiqPercent(pct: number) {
-  if (!app.isDemo || !userBalance.value) {
-    toast.info("实时模式", "请按钱包余额输入流动性数量");
+  if (!wallet.isAuthenticated || !userBalance.value) {
+    wallet.openModal(route.fullPath);
     return;
   }
   const musdc = (BigInt(userBalance.value.musdc) * BigInt(pct)) / 100n;
@@ -334,7 +407,9 @@ const historyRows = computed(() => {
       wallet: s.wallet,
       pay: formatToken(s.amountIn, s.tokenIn === "mUSDC" ? 6 : 18, 2) + " " + s.tokenIn,
       receive: "≈ " + formatToken(s.amountOut, s.tokenOut === "mUSDC" ? 6 : 18, 2) + " " + s.tokenOut,
-      extra: "影响 " + (s.priceImpactBps / 100).toFixed(2) + "% · 滑点 " + (s.slippageBps / 100).toFixed(2) + "%",
+      extra: s.live
+        ? "链上实际成交"
+        : "影响 " + (s.priceImpactBps / 100).toFixed(2) + "% · 滑点 " + (s.slippageBps / 100).toFixed(2) + "%",
       txHash: s.txHash,
       time: s.time,
     });
@@ -387,6 +462,7 @@ const historyRows = computed(() => {
       <div class="tabs">
         <button type="button" class="tab" :class="{ active: tab === 'swap' }" @click="setTab('swap')"><AppIcon name="arrow-left-right" :size="15" /> 兑换</button>
         <button type="button" class="tab" :class="{ active: tab === 'liquidity' }" @click="setTab('liquidity')"><AppIcon name="layers" :size="15" /> 流动性</button>
+        <button type="button" class="tab" :class="{ active: tab === 'weth' }" @click="setTab('weth')"><AppIcon name="refresh" :size="15" /> WETH</button>
         <button type="button" class="tab" :class="{ active: tab === 'history' }" @click="setTab('history')"><AppIcon name="history" :size="15" /> 历史记录</button>
       </div>
     </div>
@@ -470,7 +546,7 @@ const historyRows = computed(() => {
         <button v-if="!wallet.isAuthenticated" type="button" class="btn btn-primary btn-lg btn-block" @click="wallet.openModal(route.fullPath)">
           <AppIcon name="wallet" :size="17" /> 连接钱包后兑换
         </button>
-        <button v-else type="button" class="btn btn-accent btn-lg btn-block" :disabled="busy || Boolean(swapError) || amountInBig <= 0n" @click="doSwap">
+        <button v-else type="button" class="btn btn-accent btn-lg btn-block" :disabled="busy || Boolean(swapError)" @click="doSwap">
           <AppIcon :name="busy ? 'loader' : 'arrow-left-right'" :size="17" :spin="busy" />
           {{ busy ? "正在处理兑换…" : "授权 " + swapTokenIn + " 并兑换" }}
         </button>
@@ -614,6 +690,84 @@ const historyRows = computed(() => {
           <p class="swap-footnote">移除比例按 LP 份额计算，实际返还数量以链上储备为准。</p>
         </section>
       </div>
+    </div>
+
+    <!-- WETH -->
+    <div v-else-if="tab === 'weth'" class="amm-grid mt-24">
+      <section class="card swap-card">
+        <div class="between swap-head">
+          <div>
+            <h2 class="amm-card-title">ETH ↔ WETH 包装</h2>
+            <p class="amm-card-sub">直接调用 WETH 合约，按 1:1 包装或赎回，不经过 AMM 池</p>
+          </div>
+          <span class="chip"><AppIcon name="shield-check" :size="13" /> 1:1 兑付</span>
+        </div>
+
+        <div class="segmented">
+          <button type="button" class="segment" :class="{ active: wethMode === 'wrap' }" @click="wethMode = 'wrap'; wethAmountInput = ''">ETH → WETH</button>
+          <button type="button" class="segment" :class="{ active: wethMode === 'unwrap' }" @click="wethMode = 'unwrap'; wethAmountInput = ''">WETH → ETH</button>
+        </div>
+
+        <div class="token-panel">
+          <div class="token-panel-head">
+            <span>{{ wethMode === "wrap" ? "支付 ETH" : "销毁 WETH" }}</span>
+            <span class="token-balance">
+              余额：
+              {{ formatToken(wethMode === "wrap" ? nativeBalance : wethBalance, 18, 4) }}
+              {{ wethMode === "wrap" ? "ETH" : "WETH" }}
+            </span>
+          </div>
+          <div class="token-input-row">
+            <div class="token-select">
+              <span class="token-dot" :class="wethMode === 'wrap' ? 'eth' : 'weth'" />
+              <span>{{ wethMode === "wrap" ? "ETH" : "WETH" }}</span>
+            </div>
+            <input
+              v-model="wethAmountInput"
+              class="token-amount-input"
+              inputmode="decimal"
+              placeholder="0.0"
+              :aria-label="wethMode === 'wrap' ? 'ETH 包装数量' : 'WETH 赎回数量'"
+            />
+            <button type="button" class="max-btn" @click="setWethMax">MAX</button>
+          </div>
+        </div>
+
+        <div class="swap-details">
+          <div class="detail-row"><span>兑付比例</span><strong>1 ETH = 1 WETH</strong></div>
+          <div class="detail-row"><span>预计获得</span><strong>{{ formatToken(wethAmountBig, 18, 6, true) }} {{ wethMode === "wrap" ? "WETH" : "ETH" }}</strong></div>
+          <div class="detail-row"><span>交互合约</span><strong class="mono">{{ shortAddress(CONTRACTS.WETH, 6, 4) }}</strong></div>
+        </div>
+
+        <p v-if="wethActionError" class="swap-error" role="alert"><AppIcon name="alert-circle" :size="15" /> {{ wethActionError }}</p>
+
+        <button v-if="!wallet.isAuthenticated" type="button" class="btn btn-primary btn-lg btn-block" @click="wallet.openModal(route.fullPath)">
+          <AppIcon name="wallet" :size="17" /> 连接钱包后操作
+        </button>
+        <button
+          v-else
+          type="button"
+          class="btn btn-accent btn-lg btn-block"
+          :disabled="busy || Boolean(wethActionError) || wethAmountBig <= 0n"
+          @click="doWethAction"
+        >
+          <AppIcon :name="busy ? 'loader' : 'refresh'" :size="17" :spin="busy" />
+          {{ busy ? "正在处理…" : wethMode === "wrap" ? "包装为 WETH" : "赎回为 ETH" }}
+        </button>
+        <p class="swap-footnote">WETH 当前没有 BOUNTY / mUSDC 交易池，因此本页提供真实的 WETH 包装与赎回，不显示会失败的兑换对。</p>
+      </section>
+
+      <section class="card card-pad">
+        <h3 class="amm-card-title">WETH 合约信息</h3>
+        <p class="amm-card-sub">后端 /user/assets 接口已经返回 WETH 余额，前端通过同一合约直接包装与赎回</p>
+        <dl class="pool-info mt-16">
+          <div><dt>WETH 合约</dt><dd><a class="link mono" :href="ETHERSCAN_BASE + '/address/' + CONTRACTS.WETH" target="_blank" rel="noopener noreferrer">{{ shortAddress(CONTRACTS.WETH, 6, 4) }} ↗</a></dd></div>
+          <div><dt>当前 ETH</dt><dd class="mono">{{ formatToken(nativeBalance, 18, 4) }}</dd></div>
+          <div><dt>当前 WETH</dt><dd class="mono">{{ formatToken(wethBalance, 18, 4) }}</dd></div>
+          <div><dt>精度</dt><dd class="mono">18 decimals</dd></div>
+          <div><dt>AMM 交易对</dt><dd>暂无（仅支持包装/赎回）</dd></div>
+        </dl>
+      </section>
     </div>
 
     <!-- History -->
@@ -800,6 +954,12 @@ const historyRows = computed(() => {
 }
 .token-dot.bounty {
   background: var(--lime-strong);
+}
+.token-dot.eth {
+  background: #627EEA;
+}
+.token-dot.weth {
+  background: #8C9EFF;
 }
 .token-dot.bounty-small {
   width: 18px;

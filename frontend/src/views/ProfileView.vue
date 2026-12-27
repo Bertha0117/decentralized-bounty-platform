@@ -275,6 +275,8 @@ function actionLabel(action: string): string {
     SWAP: "代币兑换",
     ADD_LIQUIDITY: "添加流动性",
     REMOVE_LIQUIDITY: "移除流动性",
+    WRAP: "包装 WETH",
+    UNWRAP: "赎回 WETH",
     STAKE: "质押",
     UNSTAKE: "解除质押",
     CLAIM_REWARD: "领取收益",
@@ -298,6 +300,7 @@ const stakingKindMeta: Record<string, { label: string; tone: string; sign: strin
   stake: { label: "质押", tone: "lime", sign: "+" },
   unstake: { label: "解除质押", tone: "neutral", sign: "−" },
   claim: { label: "领取收益", tone: "success", sign: "+" },
+  fund: { label: "奖励注资", tone: "info", sign: "+" },
 };
 
 // Profile settings
