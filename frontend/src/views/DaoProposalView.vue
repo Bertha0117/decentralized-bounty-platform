@@ -96,7 +96,9 @@ const donutOption = computed(() => {
 const hasVoted = computed<VoteSupport | null>(() => {
   const p = proposal.value;
   if (!p || !wallet.address) return null;
-  const found = p.votes.find((v) => v.voter.toLowerCase() === wallet.address!.toLowerCase());
+  const found = p.votes.find(
+    (v) => String(v.voter || "").toLowerCase() === wallet.address!.toLowerCase()
+  );
   return found ? found.support : null;
 });
 

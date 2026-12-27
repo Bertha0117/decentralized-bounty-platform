@@ -141,6 +141,8 @@ export const uploadFile = (file: File) => {
   return api.upload<{ id: string; originalName: string; contentType: string; sizeBytes: number; sha256: string; createdAt: string }>("/files", form);
 };
 export const fileContentUrl = (fileId: string) => API_BASE_URL + "/files/" + fileId + "/content";
+export const getFileContentBlob = (fileId: string) =>
+  api.getBlob("/files/" + encodeURIComponent(fileId) + "/content");
 
 // 任务
 export const getTasks = (query: TaskQuery = {}) => api.get<PageResult<Task>>("/tasks", { ...query });
@@ -179,7 +181,8 @@ export const getUserAssets = () => api.get<UserAssetsResult>("/user/assets");
 // DAO
 export const getDaoProposals = (query: Record<string, unknown> = {}) => api.get<PageResult<Proposal>>("/dao/proposals", query);
 export const getDaoProposal = (id: number | string) => api.get<Proposal>("/dao/proposals/" + id);
-export const getDaoProposalVotes = (id: number | string) => api.get<PageResult<VoteRecord>>("/dao/proposals/" + id + "/votes");
+export const getDaoProposalVotes = (id: number | string) =>
+  api.get<PageResult<Record<string, unknown>>>("/dao/proposals/" + id + "/votes");
 export const getDaoVotingPower = () => api.get<{ delegate: string; votes: string; proposalThreshold: string; meetsCurrentProposalThreshold: boolean; asOfBlock: number }>("/dao/voting-power");
 
 // 统计

@@ -271,6 +271,7 @@ export interface UserProfile {
   address: string;
   nickname: string;
   bio: string;
+  avatarFileId?: string | null;
   avatarDataUrl?: string;
   joinedAt: string;
 }

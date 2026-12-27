@@ -53,6 +53,7 @@ const editNickname = ref("");
 const editBio = ref("");
 const avatarDataUrl = ref<string | undefined>(undefined);
 const avatarFile = ref<File | null>(null);
+const avatarRemoved = ref(false);
 const savingProfile = ref(false);
 
 function tabFromQuery(): TabKey {
@@ -63,24 +64,41 @@ function tabFromQuery(): TabKey {
 async function load() {
   loading.value = true;
   error.value = "";
+  let loaded = false;
   try {
-    const [pd, ast, stk] = await Promise.all([
-      repository.getProfileData(),
-      repository.getAssetsData().catch(() => null),
-      repository.getStakingData().catch(() => null),
-    ]);
+    const pd = await repository.getProfileData();
     profileData.value = pd;
-    assets.value = ast;
-    stakingData.value = stk;
     editNickname.value = pd.profile.nickname;
     editBio.value = pd.profile.bio;
     avatarDataUrl.value = pd.profile.avatarDataUrl;
     avatarFile.value = null;
+    avatarRemoved.value = false;
+    loaded = true;
   } catch (e) {
     error.value = e instanceof Error ? e.message : "加载个人中心失败";
   } finally {
     loading.value = false;
   }
+  if (!loaded) return;
+  void Promise.all([
+    repository.getAssetsData().then((value) => (assets.value = value)).catch(() => null),
+    repository.getStakingData().then((value) => (stakingData.value = value)).catch(() => null),
+    repository
+      .getVotingPower()
+      .then((power) => {
+        if (profileData.value) profileData.value.votingPower = power.votes;
+      })
+      .catch(() => null),
+    repository
+      .getAvatarDataUrl(profileData.value?.profile.avatarFileId)
+      .then((value) => {
+        if (value && !avatarFile.value && !avatarRemoved.value) {
+          avatarDataUrl.value = value;
+          if (profileData.value) profileData.value.profile.avatarDataUrl = value;
+        }
+      })
+      .catch(() => null),
+  ]);
 }
 
 function setTab(key: TabKey) {
@@ -103,6 +121,9 @@ const avatarInitial = computed(() => (profile.value?.nickname || persona.value?.
 const avatarTone = computed(() => persona.value?.tone || "#374151");
 
 const allTasks = computed(() => profileData.value?.tasks || []);
+const stakingHistory = computed(
+  () => stakingData.value?.history || profileData.value?.stakingHistory || []
+);
 const publishedTasks = computed(() => allTasks.value.filter((t) => t.publisher.toLowerCase() === address.value.toLowerCase() && t.recordStatus === "PUBLISHED"));
 const draftTasks = computed(() => allTasks.value.filter((t) => t.publisher.toLowerCase() === address.value.toLowerCase() && t.recordStatus === "DRAFT"));
 const claimedTasks = computed(() => allTasks.value.filter((t) => t.worker && t.worker.toLowerCase() === address.value.toLowerCase()));
@@ -131,7 +152,9 @@ const myVoteRecords = computed(() => {
   if (!address.value) return rows;
   for (const p of profileData.value?.proposals || []) {
     for (const v of p.votes) {
-      if (v.voter.toLowerCase() === address.value.toLowerCase()) rows.push({ proposal: p, support: v.support, weight: v.weight });
+      if (String(v.voter || "").toLowerCase() === address.value.toLowerCase()) {
+        rows.push({ proposal: p, support: v.support, weight: v.weight });
+      }
     }
   }
   return rows;
@@ -141,7 +164,9 @@ const proposalsTouched = computed(() => {
   if (!address.value) return [] as Proposal[];
   const addr = address.value.toLowerCase();
   return (profileData.value?.proposals || []).filter(
-    (p) => p.proposer.toLowerCase() === addr || p.votes.some((v) => v.voter.toLowerCase() === addr)
+    (p) =>
+      String(p.proposer || "").toLowerCase() === addr ||
+      p.votes.some((v) => String(v.voter || "").toLowerCase() === addr)
   );
 });
 
@@ -285,12 +310,27 @@ function onAvatarChange(e: Event) {
     return;
   }
   avatarFile.value = file;
+  avatarRemoved.value = false;
   const reader = new FileReader();
   reader.onload = () => {
     avatarDataUrl.value = String(reader.result || "");
     toast.info("头像已选择", "保存资料后生效");
   };
   reader.readAsDataURL(file);
+}
+
+function removeAvatar() {
+  avatarDataUrl.value = undefined;
+  avatarFile.value = null;
+  avatarRemoved.value = true;
+}
+
+function resetProfileForm() {
+  editNickname.value = profile.value?.nickname || "";
+  editBio.value = profile.value?.bio || "";
+  avatarDataUrl.value = profile.value?.avatarDataUrl;
+  avatarFile.value = null;
+  avatarRemoved.value = false;
 }
 
 async function saveProfile() {
@@ -313,6 +353,7 @@ async function saveProfile() {
       bio: editBio.value.trim(),
       avatarDataUrl: avatarDataUrl.value,
       avatarFile: avatarFile.value || undefined,
+      removeAvatar: avatarRemoved.value,
     });
     await load();
   } catch (e) {
@@ -582,11 +623,11 @@ const contractLinks = [
             <div><h3 class="chart-title">质押历史</h3><p class="chart-sub">质押、解除质押与领取收益记录</p></div>
             <RouterLink to="/staking" class="btn btn-primary btn-sm"><AppIcon name="lock" :size="14" /> 去质押</RouterLink>
           </div>
-          <div v-if="profileData.stakingHistory.length" class="table-wrap mt-16">
+          <div v-if="stakingHistory.length" class="table-wrap mt-16">
             <table class="data-table">
               <thead><tr><th>类型</th><th>数量</th><th>交易哈希</th><th>时间</th></tr></thead>
               <tbody>
-                <tr v-for="h in profileData.stakingHistory" :key="h.id">
+                <tr v-for="h in stakingHistory" :key="h.id">
                   <td><span class="badge" :class="'tone-' + (stakingKindMeta[h.kind]?.tone || 'neutral')">{{ stakingKindMeta[h.kind]?.label || h.kind }}</span></td>
                   <td class="mono"><strong>{{ stakingKindMeta[h.kind]?.sign === "−" ? "−" : "+" }}{{ formatToken(h.amount, 18, 2) }} BOUNTY</strong></td>
                   <td><TxHash :hash="h.txHash" :link="!app.isDemo" /></td>
@@ -612,7 +653,7 @@ const contractLinks = [
                 <span class="mono small muted">#{{ p.id }}</span>
                 <ProposalStateBadge :state="p.state" />
                 <span v-if="p.proposer.toLowerCase() === address.toLowerCase()" class="badge tone-dark">我发起的提案</span>
-                <span v-for="v in p.votes.filter((x) => x.voter.toLowerCase() === address.toLowerCase())" :key="v.txHash" class="badge" :class="supportTone(v.support)">我投了{{ VOTE_LABEL[v.support] }} · {{ formatToken(v.weight, 18, 0, true) }} BOUNTY</span>
+                <span v-for="v in p.votes.filter((x) => String(x.voter || '').toLowerCase() === address.toLowerCase())" :key="v.txHash" class="badge" :class="supportTone(v.support)">我投了{{ VOTE_LABEL[v.support] }} · {{ formatToken(v.weight, 18, 0, true) }} BOUNTY</span>
               </div>
               <h4>{{ p.title }}</h4>
               <p>{{ p.description }}</p>
@@ -641,7 +682,7 @@ const contractLinks = [
                   <AppIcon name="upload" :size="14" /> 更换头像
                   <input type="file" accept="image/png,image/jpeg" class="hidden-input" @change="onAvatarChange" />
                 </label>
-                <button v-if="avatarDataUrl" type="button" class="btn btn-ghost btn-sm" @click="avatarDataUrl = undefined; avatarFile = null"><AppIcon name="trash" :size="14" /> 移除</button>
+                <button v-if="avatarDataUrl" type="button" class="btn btn-ghost btn-sm" @click="removeAvatar"><AppIcon name="trash" :size="14" /> 移除</button>
                 <span class="small muted">PNG / JPEG，2 MiB 以内</span>
               </div>
             </div>
@@ -663,7 +704,7 @@ const contractLinks = [
                 <button type="button" class="btn btn-primary" :disabled="savingProfile" @click="saveProfile">
                   <AppIcon :name="savingProfile ? 'loader' : 'check'" :size="15" :spin="savingProfile" /> {{ savingProfile ? "正在保存…" : "保存资料" }}
                 </button>
-                <button type="button" class="btn btn-ghost" @click="editNickname = profile?.nickname || ''; editBio = profile?.bio || ''; avatarDataUrl = profile?.avatarDataUrl; avatarFile = null">还原</button>
+                <button type="button" class="btn btn-ghost" @click="resetProfileForm">还原</button>
               </div>
             </div>
           </section>

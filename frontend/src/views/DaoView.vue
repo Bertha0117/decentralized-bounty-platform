@@ -109,7 +109,9 @@ function votesOf(p: Proposal) {
 
 function hasVoted(p: Proposal): VoteSupport | null {
   if (!wallet.address) return null;
-  const found = p.votes.find((v) => v.voter.toLowerCase() === wallet.address!.toLowerCase());
+  const found = p.votes.find(
+    (v) => String(v.voter || "").toLowerCase() === wallet.address!.toLowerCase()
+  );
   return found ? found.support : null;
 }
 
@@ -470,6 +472,13 @@ const governanceSteps = [
   padding: 20px;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
+.proposal-card > * {
+  min-width: 0;
+}
+.proposal-main {
+  min-width: 0;
+  overflow: hidden;
+}
 .proposal-card:hover {
   border-color: var(--ink);
   box-shadow: var(--shadow-md);
@@ -481,20 +490,27 @@ const governanceSteps = [
   flex-wrap: wrap;
 }
 .proposal-id {
+  display: block;
+  max-width: 100%;
   font-size: 12px;
   color: var(--ink-3);
+  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 .proposal-title {
   margin-top: 9px;
   font-size: 18px;
   font-weight: 600;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .proposal-desc {
   margin-top: 6px;
   font-size: 13px;
   color: var(--ink-3);
   line-height: 1.65;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -508,11 +524,13 @@ const governanceSteps = [
   margin-top: 12px;
   font-size: 11px;
   color: var(--ink-3);
+  min-width: 0;
 }
 .proposal-meta > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  max-width: 100%;
 }
 .proposal-side {
   display: flex;
@@ -520,6 +538,7 @@ const governanceSteps = [
   gap: 8px;
   justify-content: center;
   min-width: 0;
+  overflow: hidden;
 }
 .vote-bar {
   display: flex;

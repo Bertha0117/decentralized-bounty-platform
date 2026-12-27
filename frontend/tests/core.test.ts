@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { parseUnits } from "ethers";
 import { createSeedState, DEMO_PERSONAS, ADDR, musdc, bounty } from "@/data/seed";
 import type { TaskTransactionResult } from "@/api";
+import { isTokenExpired } from "@/api/client";
 import { useDemoStore } from "@/stores/demo";
 import { normalizeProposal, normalizeTask } from "@/services/normalize";
 import { registerAndWaitForTask } from "@/services/taskTransaction";
@@ -65,6 +66,18 @@ test("format utilities handle token precision and display", () => {
   assert.match(formatTimeLeft(now - 60), /^已截止 /);
 });
 
+test("expired or malformed JWTs are detected before being attached", () => {
+  const encode = (payload: Record<string, unknown>) => {
+    const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+    const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+    return header + "." + body + ".signature";
+  };
+  const token = encode({ exp: 2_000 });
+  assert.equal(isTokenExpired(token, 1_999_000), false);
+  assert.equal(isTokenExpired(token, 2_000_000), true);
+  assert.equal(isTokenExpired("not-a-jwt", Date.now()), true);
+});
+
 test("live API IDs stay as strings and preserve DAO proposal precision", () => {
   const taskUuid = "7f75a8b1-4e2d-4f7f-9d10-123456789abc";
   const task = normalizeTask({
@@ -102,11 +115,24 @@ test("live API IDs stay as strings and preserve DAO proposal precision", () => {
     targets: [],
     values: [],
     calldatas: [],
+    votes: [
+      {
+        actor: ADDR.governor,
+        txHash: "0x" + "b".repeat(64),
+        blockTime: now,
+        data: { voter: ADDR.governor, support: "1", weight: bounty("100") },
+      },
+    ],
   });
   assert.equal(proposal.id, proposalId);
   assert.equal(proposal.state, "Active");
   assert.equal(proposal.snapshotBlock, 100);
   assert.equal(proposal.deadlineBlock, 200);
+  assert.match(proposal.title, /^治理提案 #/);
+  assert.equal(proposal.title.includes(proposalId), false);
+  assert.equal(proposal.votes[0].voter, ADDR.governor);
+  assert.equal(proposal.votes[0].support, "for");
+  assert.equal(proposal.votes[0].weight, bounty("100"));
 });
 
 test("task transaction registration only succeeds after backend confirmation", async () => {

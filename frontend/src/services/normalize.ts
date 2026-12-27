@@ -1,4 +1,4 @@
-import type { Proposal, Task, TaskCategory, TaskStatus } from "@/types";
+import type { Proposal, Task, TaskCategory, TaskStatus, VoteRecord, VoteSupport } from "@/types";
 
 function toNum(v: unknown, fallback = 0): number {
   const n = Number(v);
@@ -87,6 +87,30 @@ export function normalizeDispute(raw: Record<string, any>): Task["disputes"][num
   };
 }
 
+function normalizeVoteSupport(value: unknown): VoteSupport {
+  if (value === "for" || value === "against" || value === "abstain") return value;
+  const code = Number(value);
+  if (code === 1) return "for";
+  if (code === 0) return "against";
+  return "abstain";
+}
+
+export function normalizeVoteRecord(raw: Record<string, any>): VoteRecord {
+  const data = raw.data && typeof raw.data === "object" ? raw.data : {};
+  const blockTime = Number(raw.blockTime);
+  return {
+    voter: toStr(raw.voter ?? data.voter ?? raw.actor ?? raw.recipient),
+    support: normalizeVoteSupport(raw.support ?? data.support),
+    weight: toStr(raw.weight ?? data.weight, "0"),
+    txHash: toStr(raw.txHash),
+    time:
+      toStr(raw.time) ||
+      (Number.isFinite(blockTime) && blockTime > 0
+        ? new Date(blockTime * 1000).toISOString()
+        : toStr(raw.createdAt, new Date().toISOString())),
+  };
+}
+
 const PROPOSAL_STATES: Proposal["state"][] = [
   "Pending",
   "Active",
@@ -104,10 +128,14 @@ export function normalizeProposal(raw: Record<string, any>): Proposal {
   const state = PROPOSAL_STATES.includes(rawState as Proposal["state"])
     ? (rawState as Proposal["state"])
     : "Pending";
+  const description = toStr(raw.description);
+  const shortId = id.length > 18 ? id.slice(0, 8) + "…" + id.slice(-6) : id;
+  const fallbackTitle =
+    (raw.dispute ? "争议仲裁提案" : "治理提案") + (shortId ? " #" + shortId : "");
   return {
     id,
-    title: toStr(raw.title) || "提案 #" + (id || "?"),
-    description: toStr(raw.description),
+    title: toStr(raw.title).trim() || fallbackTitle,
+    description,
     proposer: toStr(raw.proposer),
     state,
     createdAt: toStr(raw.createdAt, new Date().toISOString()),
@@ -127,6 +155,6 @@ export function normalizeProposal(raw: Record<string, any>): Proposal {
           workerBps: toNum(raw.dispute.workerBps),
         }
       : null,
-    votes: Array.isArray(raw.votes) ? raw.votes : [],
+    votes: Array.isArray(raw.votes) ? raw.votes.map(normalizeVoteRecord) : [],
   };
 }

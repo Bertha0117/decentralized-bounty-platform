@@ -5,6 +5,7 @@ import {
   normalizeProposal,
   normalizeSubmission,
   normalizeTask,
+  normalizeVoteRecord,
 } from "@/services/normalize";
 import { registerAndWaitForTask } from "@/services/taskTransaction";
 import { uid } from "@/utils/format";
@@ -63,6 +64,15 @@ const toast = () => useToastStore(pinia);
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("读取头像失败"));
+    reader.readAsDataURL(blob);
+  });
 }
 
 function toNum(v: unknown, fallback = 0): number {
@@ -600,7 +610,9 @@ export const repository = {
     for (const p of list) {
       if (!p.votes.length) {
         const votes = await api.getDaoProposalVotes(p.id).catch(() => ({ items: [] }));
-        p.votes = (votes.items || []) as unknown as Proposal["votes"];
+        p.votes = (votes.items || []).map((vote) =>
+          normalizeVoteRecord(vote as Record<string, any>)
+        );
       }
     }
     return list;
@@ -617,7 +629,9 @@ export const repository = {
     const proposal = normalizeProposal(raw as Record<string, any>);
     if (!proposal.votes.length) {
       const votes = await api.getDaoProposalVotes(String(id)).catch(() => ({ items: [] }));
-      proposal.votes = (votes.items || []) as unknown as Proposal["votes"];
+      proposal.votes = (votes.items || []).map((vote) =>
+        normalizeVoteRecord(vote as Record<string, any>)
+      );
     }
     let task: Task | null = null;
     if (proposal.dispute) {
@@ -674,26 +688,31 @@ export const repository = {
         stats: computeDemoStats(),
       };
     }
-    const [profile, statsMe, power] = await Promise.all([
+    const [profile, statsMe, tasks, transactions, proposals, activity] = await Promise.all([
       api.getProfile().catch(() => null),
       api.getStatsMe().catch(() => null),
-      api.getDaoVotingPower().catch(() => null),
+      repository.getMyTasks().catch(() => [] as Task[]),
+      repository.getTransactions(true).catch(() => [] as TransactionRecord[]),
+      repository.getProposals().catch(() => [] as Proposal[]),
+      api.getStatsActivity({ scope: "MINE", days: 14 }).catch(() => ({ items: [] as ActivityPoint[] })),
     ]);
     return {
       profile: {
         address: address || "",
         nickname: toStr(profile?.nickname, wallet().displayName),
         bio: toStr(profile?.bio, ""),
+        avatarFileId: profile?.avatarFileId ?? null,
+        avatarDataUrl: undefined,
         joinedAt: toStr(profile?.createdAt, new Date().toISOString()),
       } as UserProfile,
       persona: file_persona(address),
-      tasks: await repository.getMyTasks(),
-      transactions: await repository.getTransactions(true),
-      stakingHistory: (await repository.getStakingData()).history,
-      proposals: await repository.getProposals(),
-      votingPower: toStr(power?.votes, "0"),
+      tasks,
+      transactions,
+      stakingHistory: [] as StakingHistoryItem[],
+      proposals,
+      votingPower: "0",
       swaps: [] as SwapRecord[],
-      activity: (await api.getStatsActivity({ scope: "MINE", days: 14 }).catch(() => ({ items: [] }))).items || [],
+      activity: activity.items || [],
       stats: statsMe || {},
     };
   },
@@ -702,6 +721,12 @@ export const repository = {
     if (app().mode === "demo") return clone(demo().activity.slice(-days));
     const res = await api.getStatsActivity({ scope: "PUBLIC", days });
     return (res.items || []).map(normalizeActivity);
+  },
+
+  async getAvatarDataUrl(fileId?: string | null): Promise<string | undefined> {
+    if (!fileId) return undefined;
+    const blob = await api.getFileContentBlob(fileId);
+    return blobToDataUrl(blob);
   },
 
   // ---------- 任务操作 ----------
@@ -1159,20 +1184,28 @@ export const repository = {
   },
 
   // ---------- 资料 ----------
-  async updateProfile(patch: { nickname?: string; bio?: string; avatarDataUrl?: string; avatarFile?: File }) {
+  async updateProfile(patch: {
+    nickname?: string;
+    bio?: string;
+    avatarDataUrl?: string;
+    avatarFile?: File;
+    removeAvatar?: boolean;
+  }) {
     const address = requireAddress();
     if (app().mode === "demo") {
       const profile = demo().updateProfile(address, patch);
       toast().success("资料已更新", "昵称、头像与简介已保存");
       return clone(profile);
     }
-    const payload: { nickname?: string; bio?: string; avatarFileId?: string } = {
+    const payload: { nickname?: string; bio?: string; avatarFileId?: string | null } = {
       nickname: patch.nickname,
       bio: patch.bio,
     };
     if (patch.avatarFile) {
       const uploaded = await api.uploadFile(patch.avatarFile);
       payload.avatarFileId = String(uploaded.id);
+    } else if (patch.removeAvatar) {
+      payload.avatarFileId = null;
     }
     await api.patchProfile(payload);
     toast().success("资料已更新", "后端资料已保存");

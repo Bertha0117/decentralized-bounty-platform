@@ -28,10 +28,26 @@ const http = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+export function isTokenExpired(token: string, now = Date.now()): boolean {
+  const parts = token.split(".");
+  if (parts.length !== 3) return true;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))) as {
+      exp?: unknown;
+    };
+    return typeof payload.exp !== "number" || payload.exp * 1000 <= now;
+  } catch {
+    return true;
+  }
+}
+
 http.interceptors.request.use((config) => {
   try {
     const token = typeof localStorage !== "undefined" ? localStorage.getItem("bounty-dao-token") : null;
-    if (token && !config.headers.Authorization) {
+    if (token && isTokenExpired(token)) {
+      localStorage.removeItem("bounty-dao-token");
+    } else if (token && !config.headers.Authorization) {
       config.headers.Authorization = "Bearer " + token;
     }
   } catch {
@@ -54,8 +70,16 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
     return body as T;
   } catch (e: unknown) {
     if (e instanceof ApiError) throw e;
-    const ax = e as AxiosError<ApiEnvelope<unknown>>;
-    const data = ax.response?.data;
+    const ax = e as AxiosError<ApiEnvelope<unknown> | Blob>;
+    let rawData: ApiEnvelope<unknown> | Blob | undefined = ax.response?.data;
+    if (rawData instanceof Blob) {
+      try {
+        rawData = JSON.parse(await rawData.text()) as ApiEnvelope<unknown>;
+      } catch {
+        rawData = undefined;
+      }
+    }
+    const data = rawData as ApiEnvelope<unknown> | undefined;
     const status = ax.response?.status || 0;
     if (status === 401 && typeof window !== "undefined") {
       try {
@@ -83,6 +107,9 @@ export const api = {
       });
     }
     return request<T>({ method: "GET", url, params: cleaned, timeout });
+  },
+  getBlob(url: string, timeout = 8000): Promise<Blob> {
+    return request<Blob>({ method: "GET", url, responseType: "blob", timeout });
   },
   post<T>(url: string, data?: unknown, timeout?: number): Promise<T> {
     return request<T>({ method: "POST", url, data, timeout });
